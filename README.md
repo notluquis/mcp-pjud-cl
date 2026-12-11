@@ -1,6 +1,6 @@
 # Estadísticas de mcp-pjud-cl
 
-Foto del 2026-12-10. **Generado, no editar a mano**: lo reescribe el flujo
+Foto del 2026-12-11. **Generado, no editar a mano**: lo reescribe el flujo
 `estadisticas` cada día, y cualquier cambio se pierde en la corrida siguiente.
 
 ## Cómo leer esto antes de leerlo
@@ -19,8 +19,8 @@ instalación documentada es `uvx --from git+https://…`, que clona: nunca toca 
 
 | Período | Vistas | Únicas | Clones | Únicos |
 |---|---|---|---|---|
-| Últimos 14 días | 63 | 26 | 384 | 141 |
-| Todo lo registrado, desde el 2026-08-17 | 1179 | 238 | 9697 | 2612 |
+| Últimos 14 días | 69 | 31 | 394 | 150 |
+| Todo lo registrado, desde el 2026-08-17 | 1194 | 246 | 9718 | 2628 |
 
 Las columnas de únicos NO se suman entre días: quien vuelve mañana cuenta de nuevo.
 Sirven para comparar un día contra otro, no para saber cuánta gente distinta hubo.
@@ -29,6 +29,7 @@ Sirven para comparar un día contra otro, no para saber cuánta gente distinta h
 
 | Foto | Estrellas | Forks | Suscriptores | Incidencias abiertas |
 |---|---|---|---|---|
+| 2026-12-11 | 2 | 1 | 0 | 11 |
 | 2026-12-10 | 2 | 1 | 0 | 10 |
 | 2026-12-09 | 2 | 1 | 0 | 10 |
 | 2026-12-08 | 2 | 1 | 0 | 10 |
@@ -236,37 +237,38 @@ construirla. Es la única parte de esto que no se puede recuperar mirando despu�
 
 ## De dónde llegan
 
-Acumulado de los catorce días hasta el 2026-12-10. GitHub no lo entrega por día, así
+Acumulado de los catorce días hasta el 2026-12-11. GitHub no lo entrega por día, así
 que restar dos fotos para inferirlo daría un número inventado.
 
 | Referente | Vistas | Únicas |
 |---|---|---|
-| `Google` | 11 | 7 |
-| `github.com` | 7 | 4 |
-| `mcp-pjud-cl.readthedocs.io` | 3 | 3 |
+| `Google` | 13 | 9 |
+| `github.com` | 9 | 5 |
+| `mcp-pjud-cl.readthedocs.io` | 2 | 2 |
 
 ## Qué miran
 
-Acumulado de los catorce días hasta el 2026-12-10. GitHub no lo entrega por día, así
+Acumulado de los catorce días hasta el 2026-12-11. GitHub no lo entrega por día, así
 que restar dos fotos para inferirlo daría un número inventado.
 
 | Ruta | Vistas | Únicas |
 |---|---|---|
-| `/notluquis/mcp-pjud-cl` | 30 | 17 |
-| `/notluquis/mcp-pjud-cl/issues` | 6 | 4 |
+| `/notluquis/mcp-pjud-cl` | 33 | 20 |
+| `/notluquis/mcp-pjud-cl/issues` | 9 | 4 |
+| `/notluquis/mcp-pjud-cl/issues/257` | 5 | 4 |
 | `/notluquis/mcp-pjud-cl/pulls` | 4 | 3 |
-| `/notluquis/mcp-pjud-cl/blob/main/LICENSE.md` | 3 | 1 |
-| `/notluquis/mcp-pjud-cl/issues/257` | 3 | 2 |
-| `/notluquis/mcp-pjud-cl/issues/new/choose` | 3 | 2 |
+| `/notluquis/mcp-pjud-cl/issues/284` | 3 | 3 |
 | `/notluquis/mcp-pjud-cl/blob/main/src/mcp_pjud/client.py` | 2 | 1 |
-| `/notluquis/mcp-pjud-cl/issues/284` | 2 | 2 |
-| `/notluquis/mcp-pjud-cl/issues/new` | 2 | 2 |
+| `/notluquis/mcp-pjud-cl/issues/new/choose` | 2 | 1 |
 | `/notluquis/mcp-pjud-cl/actions` | 1 | 1 |
+| `/notluquis/mcp-pjud-cl/actions/runs/47426953762` | 1 | 1 |
+| `/notluquis/mcp-pjud-cl/blob/main/docs/index.md` | 1 | 1 |
 
 ## La serie completa
 
 | Fecha | Vistas | Únicas | Clones | Únicos |
 |---|---|---|---|---|
+| 2026-12-09 | 15 | 8 | 21 | 16 |
 | 2026-12-08 | 2 | 2 | 50 | 20 |
 | 2026-12-07 | 3 | 1 | 42 | 7 |
 | 2026-12-06 | 10 | 3 | 107 | 27 |

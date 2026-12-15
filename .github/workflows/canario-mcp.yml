@@ -55,6 +55,10 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          # La última versión de uv cuyo checksum trae esta setup-uv, y se exige el checksum:
+          # con `latest` a secas, un uv más nuevo que la action no tendría con qué verificarse.
+          version: latest-known
+          require-checksums: true
           enable-cache: true
 
       # El lock trae el resto de las dependencias; después se sube SÓLO `mcp` (y `mcp-types`,

@@ -40,7 +40,7 @@ import httpx2 as httpx
 from pydantic import BaseModel, Field
 
 from .client import INTERVALO_MINIMO, PASO_SESION, Transporte
-from .parser import EstructuraInesperada, PlataformaRechaza
+from .parser import EstructuraInesperada, PlataformaRechaza, con_y
 
 BASE = "https://juris.pjud.cl"
 
@@ -1176,7 +1176,18 @@ class JurisClient(Transporte):
                 f"El rol {rol}-{anio} tiene {r.visibles} sentencias en {buscador} y esta "
                 f"herramienta entrega una: hay que decir cuál en `cual`. Son: "
                 f"{_enumerar(r.sentencias)}"
-                + (f" (y {faltan} más, que no caben en este mensaje)" if faltan else "")
+                + (
+                    # La que se busca puede ser una de las que no caben. `cual` es la posición
+                    # en el orden de la búsqueda por rol y año, y `buscar_jurisprudencia` sin
+                    # filtros ni `orden` hace esa misma búsqueda: paginada, la N-ésima de esa
+                    # página es la `cual` que se le suma al desplazamiento.
+                    f" (y {faltan} más, que no caben en este mensaje. Se listan con "
+                    f"buscar_jurisprudencia(rol={rol}, anio={anio}, buscador={buscador!r}, "
+                    f"desplazamiento={len(r.sentencias)}), sin otros filtros: la que llegue "
+                    f"N-ésima en esa lista es cual={len(r.sentencias)}+N)"
+                    if faltan
+                    else ""
+                )
                 + ". No se elige por ti: en suprema está medido que un rol trae la casación "
                 "con el razonamiento y la de reemplazo que confirma en una línea, y la "
                 "equivocada se ve igual de válida."
@@ -1190,17 +1201,27 @@ class JurisClient(Transporte):
         # petición: se relee el cuerpo que `buscar` acaba de traer. `Sentencia` no lo lleva a
         # propósito, para que una búsqueda no arrastre veinticinco mil caracteres por fila.
         campos = BUSCADORES[buscador.lower()].campos
-        docs = json.loads(self._ultima_respuesta or "{}").get("response", {}).get("docs", [])
+        respuesta = json.loads(self._ultima_respuesta or "{}")
+        docs = respuesta.get("response", {}).get("docs", [])
         crudo = docs[indice] if len(docs) > indice else {}
         s = r.sentencias[indice]
         anon = s.anonimizada
         clave = campos["texto_anonimizado"] if anon else campos["texto"]
         texto = str(crudo.get(clave, "") or "")
         if not texto:
+            # Qué campos SÍ llegaron, sólo sus nombres y nunca su valor. Sin esto el mensaje no
+            # separa "la plataforma dejó de publicar el texto" de "lo publica con otro nombre"
+            # o "lo movió a `highlighting`", y el reporte de uso real del 23 de noviembre de
+            # 2026 (3 de 3 en apelaciones) no pudo decir cuál era. Todos y no sólo los que
+            # dicen `texto`: un nombre nuevo no tiene por qué conservar la raíz.
+            traidos = sorted(k for k, v in crudo.items() if v not in (None, "", [], {}))
+            resaltado = "highlighting" in respuesta
             raise EstructuraInesperada(
                 f"La sentencia {rol}-{anio} llegó sin el campo {clave!r}, que es donde el "
                 "buscador publica su texto. Devolver una cadena vacía se leería como una "
-                "sentencia sin contenido."
+                "sentencia sin contenido. Campos con valor que sí trae: "
+                f"{con_y(traidos) or 'ninguno'}. La respuesta "
+                f"{'trae' if resaltado else 'no trae'} bloque `highlighting`."
             )
         return TextoSentencia(
             rol=s.rol,

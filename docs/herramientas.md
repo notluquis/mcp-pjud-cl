@@ -965,7 +965,9 @@ entregaba la que el buscador pusiera primero, y devolvió la de reemplazo, de 15
 sin decir que existía otra.
 
 Y no siempre son dos: el rol **1504-2019** de apelaciones trae **tres**, medido. Cuando pasan
-de **10**, el mensaje enumera las primeras y dice cuántas quedan fuera.
+de **10**, el mensaje enumera las primeras, dice cuántas quedan fuera y cómo alcanzarlas:
+`buscar_jurisprudencia` con el mismo rol, año y buscador, sin otros filtros y desplazada, y la
+N-ésima de esa página es `cual` igual al desplazamiento más N.
 
 Ahora se detiene, las enumera con su resultado y su extensión, y hay que elegir con `cual`. Es
 la misma decisión que en el detalle de causa ante dos causas homónimas: entregar una se vería

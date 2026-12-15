@@ -16,6 +16,15 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Corregido
+
+- `obtener_actuaciones_receptor` ya no se cae en clientes que validan `format`: la hora se
+  anuncia como `HH:MM:SS` sin zona horaria, igual que `hora_dispositivo` de la georreferencia.
+- Un abogado ya no llega dos veces en `litigantes` por traer el poder en un solo cuaderno. La
+  anotación sale del nombre y viaja en el campo nuevo `poder`.
+- `obtener_texto_sentencia` dice cómo alcanzar las sentencias que no caben en la enumeración, y
+  al faltar el texto nombra los campos que sí llegaron.
+
 ## [0.21.0] - 2026-11-15
 
 ### Agregado

@@ -1116,7 +1116,7 @@
               "hora_diligencia": {
                 "anyOf": [
                   {
-                    "format": "time",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
                     "type": "string"
                   },
                   {
@@ -1355,7 +1355,7 @@
           "hora_dispositivo": {
             "anyOf": [
               {
-                "format": "time",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
                 "type": "string"
               },
               {

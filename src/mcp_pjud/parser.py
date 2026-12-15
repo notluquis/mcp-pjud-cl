@@ -20,10 +20,34 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping
 from datetime import date, time
-from typing import NamedTuple
+from typing import Annotated, NamedTuple
 
 from lxml import etree, html
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, WithJsonSchema
+
+#: Una hora del reloj de Chile, tal como la publica la plataforma: sin zona horaria.
+#:
+#: `time` a secas se anuncia como `format: "time"`, y RFC 3339 exige ahí un desfase
+#: (`12:42:00Z`). Un cliente que valida formatos rechazó por eso la respuesta ENTERA de
+#: `obtener_actuaciones_receptor` (reporte de uso real del 23 de noviembre de 2026), con las
+#: cuatro fechas de diligencia adentro. Agregarle un desfase sería afirmar de más: el sitio no
+#: lo dice, y el horario de verano lo vuelve ambiguo. Se anuncia como lo que es.
+HoraLocal = Annotated[
+    time,
+    WithJsonSchema({"type": "string", "pattern": r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$"}),
+]
+
+
+def con_y(nombres: list[str]) -> str:
+    """Los nombres como los enumera una frase en español, con la `y` antes del último.
+
+    Con coma sola, "en apelaciones, penal va el LIBRO" se puede leer como una sola cosa
+    llamada "apelaciones penal", y una sesión de prueba dudó justo ahí.
+    """
+    if len(nombres) < 2:
+        return "".join(nombres)
+    return f"{', '.join(nombres[:-1])} y {nombres[-1]}"
+
 
 #: El origen de la Oficina Judicial Virtual. Vive acá y no en el cliente porque el parser lo
 #: necesita para armar el enlace de descarga de un audio, y el cliente importa del parser y no
@@ -633,7 +657,7 @@ class Actuacion(BaseModel):
         description="Fecha real de la diligencia del receptor, en ISO 8601. ES LA QUE "
         "CUENTA PARA LOS PLAZOS PROCESALES. Nula si la fila no la informa.",
     )
-    hora_diligencia: time | None = Field(
+    hora_diligencia: HoraLocal | None = Field(
         default=None, description="Hora de la diligencia, cuando la descripción la trae."
     )
     fecha_registro: date | None = Field(
@@ -1513,7 +1537,7 @@ class Georreferencia(BaseModel):
         description="Cuándo el aparato tomó la coordenada. Es la ÚNICA fecha del proyecto que "
         "viene con hora, y es una fuente independiente de las dos de la Historia.",
     )
-    hora_dispositivo: time | None = Field(
+    hora_dispositivo: HoraLocal | None = Field(
         default=None, description="La hora de esa toma, que ninguna otra fecha del proyecto trae."
     )
     intentos: int | None = Field(
@@ -1543,6 +1567,13 @@ class Litigante(BaseModel):
     )
     abogado_defensor: str | None = Field(
         default=None, description="Si tiene abogado defensor. Sólo laboral publica la columna."
+    )
+    poder: str | None = Field(
+        default=None,
+        description="La anotación del mandato que el sitio pega al nombre de un abogado o "
+        "apoderado, sin paréntesis. Ej: 'Poder Amplio con Limitaciones', 'Poder Simple', 'Sin "
+        "Acreditacion'. Nula si la fila no la trae: en C-1156-2026 la trae el cuaderno "
+        "principal y no el de apremio, así que un nulo no dice que no haya poder.",
     )
     estado: str | None = Field(
         default=None,
@@ -2349,6 +2380,24 @@ def parse_causas_agregadas(html_detalle: str, competencia: str = "suprema") -> l
     return agregadas
 
 
+#: La anotación del mandato al final del nombre: `ABOGADO X (Poder Simple)`. Sólo las formas
+#: medidas, y no cualquier paréntesis final: una razón social como `EMPRESA X (EN
+#: LIQUIDACIÓN)` es nombre, y cortarla publicaría otra empresa. Una anotación nueva queda en
+#: el nombre, que duplica la fila pero no pierde nada.
+_PODER_EN_EL_NOMBRE = re.compile(r"^(.*\S)\s*\(((?:Poder|Sin Acreditaci)[^()]*)\)$")
+
+
+def _nombre_y_poder(texto: str) -> tuple[str, str | None]:
+    """Separa el nombre de la anotación del mandato que el sitio le pega en la misma celda.
+
+    Pegada, la misma persona llegaba dos veces al juntar los cuadernos: con la anotación en el
+    principal y sin ella en el de apremio (reporte de uso real del 23 de noviembre de 2026:
+    seis filas para cuatro personas). Y la anotación es un dato, no ruido: dice qué poder tiene.
+    """
+    m = _PODER_EN_EL_NOMBRE.match(texto)
+    return (m.group(1), m.group(2).strip()) if m else (texto, None)
+
+
 def parse_litigantes(html_detalle: str, competencia: str = "civil") -> list[Litigante]:
     """Quiénes son parte en la causa y con qué calidad.
 
@@ -2364,17 +2413,20 @@ def parse_litigantes(html_detalle: str, competencia: str = "civil") -> list[Liti
             "plausible y es falso."
         )
     columnas = spec.litigantes.columnas
-    litigantes = [
-        Litigante(
-            sujeto=txt["sujeto"],
-            nombre=txt["nombre"],
-            rut=txt["rut"],
-            persona=txt["persona"],
-            abogado_defensor=txt.get("abogado_defensor") or None,
-            estado=_estado_de_parte(celdas, columnas),
+    litigantes = []
+    for celdas, txt in _filas_del_panel(html_detalle, spec.litigantes):
+        nombre, poder = _nombre_y_poder(txt["nombre"])
+        litigantes.append(
+            Litigante(
+                sujeto=txt["sujeto"],
+                nombre=nombre,
+                poder=poder,
+                rut=txt["rut"],
+                persona=txt["persona"],
+                abogado_defensor=txt.get("abogado_defensor") or None,
+                estado=_estado_de_parte(celdas, columnas),
+            )
         )
-        for celdas, txt in _filas_del_panel(html_detalle, spec.litigantes)
-    ]
     if not litigantes:
         # Toda causa tiene partes: es lo que la hace una causa. Un panel con encabezados y cero
         # filas es una respuesta truncada o una estructura que cambió, y devolver la lista

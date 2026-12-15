@@ -35,7 +35,8 @@ import asyncio
 import base64
 import re
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from datetime import time
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -74,10 +75,14 @@ from mcp_pjud.client import (
     PjudClient,
 )
 from mcp_pjud.juris import BUSCADORES
-from mcp_pjud.parser import SIN_RESULTADOS, EstructuraInesperada, parse_resultados
+from mcp_pjud.parser import (
+    SIN_RESULTADOS,
+    Actuacion,
+    EstructuraInesperada,
+    con_y,
+    parse_resultados,
+)
 
-# Los PDF de prueba y su constructor viven en test_client.py, que es donde se prueba lo que
-# hacen. Acá interesa otra cosa: en qué forma cruzan el protocolo.
 from .test_client import (
     PDF_CON_TEXTO,
     PDF_ESCANEADO,
@@ -87,6 +92,10 @@ from .test_client import (
     _pdf_paginas,
     _pdf_tipos,
 )
+
+# Los PDF de prueba y su constructor viven en test_client.py, que es donde se prueba lo que
+# hacen. Acá interesa otra cosa: en qué forma cruzan el protocolo.
+from .test_documentacion import _catalogo
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -413,6 +422,53 @@ def test_el_contenido_estructurado_valida_contra_el_esquema_anunciado(
     jsonschema.validate(resultado.structured_content, esquema)
 
 
+def _formatos(nodo: object) -> Iterator[str]:
+    if isinstance(nodo, dict):
+        if isinstance(nodo.get("format"), str):
+            yield nodo["format"]
+        for valor in nodo.values():
+            yield from _formatos(valor)
+    elif isinstance(nodo, list):
+        for valor in nodo:
+            yield from _formatos(valor)
+
+
+def test_ningun_esquema_anuncia_un_formato_que_exige_zona_horaria() -> None:
+    """Las horas de la plataforma no traen zona horaria, y RFC 3339 la exige en `time`.
+
+    `jsonschema` no revisa `format` si no se le pide, así que el test de arriba pasaba con
+    `format: "time"` anunciado y `"12:42:00"` devuelto. Un cliente que sí lo revisa rechazó la
+    respuesta entera de `obtener_actuaciones_receptor` (reporte del 23 de noviembre de 2026).
+    Recorre el catálogo tal como viaja: entradas y salidas de todas las herramientas.
+    """
+    con_zona = {"time", "date-time"}
+    anunciados = {h["name"]: sorted(set(_formatos(h)) & con_zona) for h in _catalogo()}
+    assert not {n: f for n, f in anunciados.items() if f}, (
+        "un esquema anuncia un formato que RFC 3339 define con zona horaria, y la plataforma "
+        "no la publica: usar `parser.HoraLocal`"
+    )
+    # Control negativo: que el recorrido encuentre un formato cuando lo hay.
+    assert "date" in set(_formatos(list(_catalogo())))
+
+
+def test_una_hora_local_valida_contra_el_esquema_que_se_anuncia() -> None:
+    """La hora serializada tiene que pasar el patrón anunciado, y una fuera de rango no."""
+    esquema = Actuacion.model_json_schema()
+    fila = Actuacion(
+        folio="7",
+        etapa="",
+        tramite="",
+        desc_tramite="",
+        hora_diligencia=time(12, 42),
+        georreferenciado=False,
+        tiene_documento=False,
+    ).model_dump(mode="json")
+    assert fila["hora_diligencia"] == "12:42:00"
+    jsonschema.validate(fila, esquema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**fila, "hora_diligencia": "24:00:00"}, esquema)
+
+
 #: El detalle real de la misma causa del listado, con su único cuaderno.
 DETALLE = (FIXTURES / "detalle_causa_civil.html").read_text(encoding="utf-8")
 
@@ -465,6 +521,29 @@ def test_el_detalle_dice_lo_mismo_aunque_ya_no_anuncie_esquema(
         "sin el esquema el SDK ya no arma el mismo texto: lo que se perdió no es sólo el "
         "contenido estructurado, y el detalle tiene que volver a declararlo"
     )
+
+
+def test_el_poder_del_abogado_llega_al_texto_que_lee_el_modelo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """El poder salió del nombre: tiene que seguir viajando, ahora en su propio campo.
+
+    El detalle no anuncia esquema, así que lo único que el modelo ve es el texto. Si el campo
+    nuevo no saliera ahí, separar el poder del nombre lo habría borrado de la respuesta.
+    """
+    principal = (FIXTURES / "c1156_principal.html").read_text(encoding="utf-8")
+    resultado = _llamar(
+        monkeypatch,
+        LISTADO,
+        herramienta="obtener_detalle_causa",
+        argumentos=ARGUMENTOS_DEL_DETALLE,
+        detalle=principal,
+        segundo_detalle=(FIXTURES / "c1156_apremio.html").read_text(encoding="utf-8"),
+    )
+    assert not resultado.is_error, _texto(resultado)
+    texto = _texto(resultado)
+    assert '"poder": "Poder Amplio con Limitaciones"' in texto, texto[:2000]
+    assert "CINCO (Poder" not in texto
 
 
 #: Un listado que declara más resultados de los que caben en una página, con el bloque de
@@ -2210,11 +2289,11 @@ def test_las_plantillas_nombran_lo_que_el_codigo_acepta() -> None:
     """
     rendidas = _rendidas()
     listas = {
-        # Con `_y`, que es como la prosa las enumera. Los NOMBRES siguen saliendo de la
-        # constante, que es lo que este guardia mide; `_y` es sólo cómo se escriben.
-        "computar-plazo": (servidor._y(servidor._CON_RECEPTOR), set(MODULOS)),
-        "revisar-causa": (servidor._y(servidor._CON_DETALLE), set(MODULOS)),
-        "verificar-cita": (servidor._y(sorted(BUSCADORES)), set(BUSCADORES)),
+        # Con `con_y`, que es como la prosa las enumera. Los NOMBRES siguen saliendo de la
+        # constante, que es lo que este guardia mide; `con_y` es sólo cómo se escriben.
+        "computar-plazo": (con_y(servidor._CON_RECEPTOR), set(MODULOS)),
+        "revisar-causa": (con_y(servidor._CON_DETALLE), set(MODULOS)),
+        "verificar-cita": (con_y(sorted(BUSCADORES)), set(BUSCADORES)),
     }
     for etiqueta, (plantilla, _) in ARGUMENTOS_DE_LA_PLANTILLA.items():
         lista, universo = listas[plantilla]
@@ -2233,7 +2312,7 @@ def test_las_plantillas_nombran_lo_que_el_codigo_acepta() -> None:
     # `ocultas` con número es la otra lista derivada, y la que más caro sale escribir a mano:
     # cada buscador nuevo llega con la bandera en falso, así que una lista vieja cuenta de menos
     # justo donde nulo no es cero.
-    con_numero = servidor._y(servidor._CON_OCULTAS)
+    con_numero = con_y(servidor._CON_OCULTAS)
     assert f"Sólo {con_numero} la trae con número" in rendidas["verificar-cita"], (
         f"verificar-cita no dice que sólo {con_numero} trae `ocultas` con número"
     )

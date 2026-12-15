@@ -1073,6 +1073,28 @@ def test_una_sentencia_sin_el_campo_de_texto_se_levanta(monkeypatch):
         c.texto(rol=34546, anio=2025)
 
 
+def test_sin_el_campo_de_texto_el_error_nombra_los_que_si_llegaron(monkeypatch):
+    """Que el texto falte y que llegue con otro nombre son dos diagnósticos distintos.
+
+    Reporte de uso real del 23 de noviembre de 2026: 3 de 3 en apelaciones sin texto, y el
+    mensaje no permitía separar las dos. Nombra todos los campos con valor, aunque no digan
+    `texto`, y nunca su contenido.
+    """
+    monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
+    d = json.loads(_con_texto(""))
+    d["response"]["docs"][0]["contenido_nuevo_s"] = "CONTENIDO QUE NO VIAJA"
+    c = _con_respuesta(json.dumps(d))
+    with pytest.raises(EstructuraInesperada, match="contenido_nuevo_s") as caida:
+        c.texto(rol=34546, anio=2025)
+    assert "CONTENIDO QUE NO VIAJA" not in str(caida.value)
+
+    assert "no trae bloque `highlighting`" in str(caida.value)
+    d["highlighting"] = {}
+    c = _con_respuesta(json.dumps(d))
+    with pytest.raises(EstructuraInesperada, match="La respuesta trae bloque `highlighting`"):
+        c.texto(rol=34546, anio=2025)
+
+
 def test_el_rol_de_laborales_no_lleva_la_letra_del_tipo_de_causa():
     """Medido: pedir el rol 364 del año 2020 devuelve `O-364-2020` aunque lo buscado sea
     `T-364-2020`. El campo del buscador no separa los tipos.
@@ -1613,3 +1635,55 @@ def test_un_valor_de_faceta_sin_dato_se_trata_como_cualquier_otro():
     assert filtros["facetas_seleccionadas"] == [
         {"nombre": "gls_corte_s", "valores": [VALOR_LITERAL_SIN_DATO]}
     ], filtros
+
+
+def test_las_que_no_caben_en_la_enumeracion_se_pueden_alcanzar(monkeypatch):
+    """Reporte de uso real del 23 de noviembre de 2026: 68 sentencias bajo un rol, 10 listadas.
+
+    Decir "y 58 más" sin decir cómo verlas dejaba fuera de alcance la que se fue a buscar si
+    no estaba entre las diez. El mensaje tiene que decir con qué búsqueda se listan y cómo se
+    traduce su posición a `cual`, y la cuenta tiene que dar la posición que `cual` pide.
+    """
+    from mcp_pjud.juris import TOPE_AL_ENUMERAR
+
+    monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
+    d = json.loads(CITA)
+    base = d["response"]["docs"][0]
+    todos = [{**base, "rol_era_sup_s": "457-2024", "sent__word_count_i": n} for n in range(68)]
+    d["response"]["numFound"] = len(todos)
+    pedidos: list[tuple[int, int]] = []
+
+    def responder(peticion: httpx.Request) -> httpx.Response:
+        cuerpo = peticion.content.decode(errors="replace")
+        filas, desde = (
+            int(m.group(1)) if (m := re.search(rf"{campo}\"\r?\n\r?\n(\d+)", cuerpo)) else -1
+            for campo in ("numero_filas_paginacion", "offset_paginacion")
+        )
+        pedidos.append((filas, desde))
+        d["response"]["docs"] = todos[desde : desde + filas]
+        return httpx.Response(200, text=json.dumps(d, ensure_ascii=False))
+
+    c = JurisClient("test@example.cl")
+    c._http = httpx.Client(transport=httpx.MockTransport(responder))
+    c._token, c._id_buscador = "tok", "528"
+    c._buscador_de_la_sesion = "suprema"
+
+    with pytest.raises(ValueError, match="hay que decir cuál") as caida:
+        c.texto(rol=457, anio=2024)
+    dicho = str(caida.value)
+    assert f"y {len(todos) - TOPE_AL_ENUMERAR} más" in dicho
+    assert (
+        f"buscar_jurisprudencia(rol=457, anio=2024, buscador='suprema', "
+        f"desplazamiento={TOPE_AL_ENUMERAR})" in dicho
+    ), dicho
+    assert f"cual={TOPE_AL_ENUMERAR}+N" in dicho, dicho
+
+    # Y la cuenta calza: la tercera de esa página es la misma que `cual` pide.
+    pagina = c.buscar(rol=457, anio=2024, desplazamiento=TOPE_AL_ENUMERAR)
+    tercera = pagina.sentencias[2].palabras
+    pedidos.clear()
+    with pytest.raises(EstructuraInesperada):
+        # El doble no trae el texto: lo que se mide es QUÉ posición se pidió.
+        c.texto(rol=457, anio=2024, cual=TOPE_AL_ENUMERAR + 3)
+    assert pedidos == [(1, TOPE_AL_ENUMERAR + 2)]
+    assert todos[TOPE_AL_ENUMERAR + 2]["sent__word_count_i"] == tercera

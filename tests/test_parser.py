@@ -2450,3 +2450,20 @@ def test_la_georreferencia_solo_se_ofrece_donde_puede_existir():
     assert "penal" not in GEORREFERENCIA
     assert "suprema" not in GEORREFERENCIA
     assert "civil" in GEORREFERENCIA
+
+
+@pytest.mark.parametrize(
+    ("celda", "nombre", "poder"),
+    [
+        ("ABOGADO X (Poder Amplio con Limitaciones)", "ABOGADO X", "Poder Amplio con Limitaciones"),
+        ("ABOGADA Y (Sin Acreditacion)", "ABOGADA Y", "Sin Acreditacion"),
+        ("ABOGADA Y (Sin Acreditación)", "ABOGADA Y", "Sin Acreditación"),
+        # Un paréntesis que no es un poder es parte del nombre: cortarlo publicaría otra empresa.
+        ("EMPRESA X (EN LIQUIDACIÓN)", "EMPRESA X (EN LIQUIDACIÓN)", None),
+        ("BANCO DE CHILE", "BANCO DE CHILE", None),
+    ],
+)
+def test_el_poder_se_separa_del_nombre_y_nada_mas(celda, nombre, poder):
+    from mcp_pjud.parser import _nombre_y_poder
+
+    assert _nombre_y_poder(celda) == (nombre, poder)

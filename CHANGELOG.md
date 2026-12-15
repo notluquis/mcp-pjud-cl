@@ -16,6 +16,11 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Cambiado
+
+- El servidor se niega a consultar si `MCP_PJUD_CONTACTO` trae uno de los correos de ejemplo
+  de la documentación, o una plantilla sin completar como `${user_config.contacto}`.
+
 ### Corregido
 
 - `obtener_actuaciones_receptor` ya no se cae en clientes que validan `format`: la hora se

@@ -134,7 +134,8 @@ env = { MCP_PJUD_CONTACTO = "informatica@estudio.cl" }
 ::::
 
 El [README](https://github.com/notluquis/mcp-pjud-cl) trae además botones de instalación
-de un clic para Cursor y VS Code. Dejan el correo como marcador y hay que editarlo.
+de un clic para Cursor y VS Code. Dejan el correo como marcador y hay que editarlo: el servidor
+rechaza los correos de ejemplo de esta guía y del README, porque no son de nadie.
 
 El transporte es stdio. No abre puertos ni escucha en la red.
 

@@ -6197,3 +6197,73 @@ def test_la_pagina_de_financiamiento_enlaza_la_cuenta_que_declara_funding():
     assert enlazadas == {cuentas[0]}, (
         f"financiamiento.md enlaza {sorted(enlazadas)} y FUNDING.yml declara {cuentas[0]}"
     )
+
+
+#: Lo que alguien copia para instalar: la prosa, los bloques que `cog` genera, el contacto con
+#: que la documentación importa el servidor y los manifiestos de distribución. `src/` queda
+#: fuera porque nadie pega desde ahí, y porque ahí vive la constante que esto compara.
+def _lo_que_se_copia_para_instalar() -> list[Path]:
+    return sorted(
+        {
+            *PROSA,
+            *(RAIZ / "docs").glob("*.py"),
+            *RAIZ.glob("*.json"),
+            *(RAIZ / ".claude-plugin").glob("*.json"),
+        }
+    )
+
+
+_CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", re.IGNORECASE)
+
+
+def _correos_publicados(texto: str) -> set[str]:
+    """Los correos de un texto, también los que van codificados dentro de un botón.
+
+    El botón de VS Code lleva la configuración en la URL con `%40` en vez de `@`, y el de Cursor
+    la lleva en base64: ninguno de los dos se ve buscando el correo en el texto tal cual, y son
+    justo los que instalan con el ejemplo puesto sin que nadie lo edite.
+    """
+    claro = urllib.parse.unquote(texto)
+    trozos = [claro]
+    for codificado in re.findall(r"config=([A-Za-z0-9+/=]+)", claro):
+        # Sólo lo que decodifica a JSON es configuración: el `config=` de VS Code ya viene en
+        # claro y su base64 "decodificado" es basura que no se lee.
+        with contextlib.suppress(ValueError):
+            trozos.append(json.dumps(json.loads(base64.b64decode(codificado))))
+    return {c.casefold() for t in trozos for c in _CORREO.findall(t)}
+
+
+def test_todo_correo_de_ejemplo_publicado_es_uno_que_el_servidor_rechaza():
+    """Un ejemplo nuevo en la documentación tiene que llegar también a la constante.
+
+    Si no, quien lo copie sin editarlo instala un servidor que funciona y que firma cada
+    petición al Poder Judicial con un buzón que no es de nadie, que es lo que la constante
+    existe para impedir.
+    """
+    from mcp_pjud.server import CONTACTOS_DE_EJEMPLO
+
+    vistos: dict[str, set[str]] = {}
+    for archivo in _lo_que_se_copia_para_instalar():
+        for correo in _correos_publicados(_texto(archivo)):
+            vistos.setdefault(correo, set()).add(str(archivo.relative_to(RAIZ)))
+    # Sin esto, un glob que no encuentra nada deja el guardia verde por vacío.
+    assert vistos, "no se encontró ningún correo en lo publicado: el guardia no está mirando"
+    sueltos = {c: sorted(d) for c, d in vistos.items() if c not in CONTACTOS_DE_EJEMPLO}
+    assert not sueltos, (
+        f"correos publicados que el servidor aceptaría como contacto: {sueltos}. Si son "
+        "ejemplos, van en `CONTACTOS_DE_EJEMPLO` de `server.py`."
+    )
+
+
+def test_el_guardia_de_correos_lee_los_que_van_dentro_de_los_botones():
+    """El botón de Cursor es el único lugar donde el correo no se ve, y por eso se mide aparte."""
+    readme = _texto(RAIZ / "README.md")
+    cursor = re.search(r"cursor\.com/[^)]*config=([A-Za-z0-9+/=%]+)", readme)
+    assert cursor, "el README ya no trae el botón de Cursor y este guardia mira lo que no existe"
+    configuracion = base64.b64decode(urllib.parse.unquote(cursor.group(1))).decode()
+    correo = json.loads(configuracion)["env"]["MCP_PJUD_CONTACTO"]
+    # Sobre el botón solo y no sobre el README entero: el mismo correo está escrito en claro
+    # más abajo, y con el README completo esto pasaba aunque el base64 no se leyera.
+    assert correo.casefold() in _correos_publicados(cursor.group(0)), (
+        "el guardia de correos no lee el que va en base64 dentro del botón de Cursor"
+    )

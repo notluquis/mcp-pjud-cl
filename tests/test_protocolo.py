@@ -2316,3 +2316,41 @@ def test_las_plantillas_nombran_lo_que_el_codigo_acepta() -> None:
     assert f"Sólo {con_numero} la trae con número" in rendidas["verificar-cita"], (
         f"verificar-cita no dice que sólo {con_numero} trae `ocultas` con número"
     )
+
+
+@pytest.mark.parametrize(
+    "contacto",
+    [
+        *sorted(servidor.CONTACTOS_DE_EJEMPLO),
+        # Como lo deja alguien que lo copió con el mouse o lo escribió con mayúscula.
+        " Tu@Correo.cl\n",
+        # Lo que entrega un cliente que no sustituye la configuración del usuario.
+        "${user_config.contacto}",
+    ],
+)
+def test_un_contacto_que_no_es_de_nadie_no_llega_al_poder_judicial(monkeypatch, contacto):
+    """Los botones de un clic del README instalan con el correo de ejemplo puesto.
+
+    Antes eso funcionaba: el servidor sólo exigía que la variable no estuviera vacía, así que
+    cada petición salía firmada con un buzón que no es de nadie. Lo que se mide es que no se
+    llegue a construir el cliente HTTP, o sea que no salga ninguna petición.
+    """
+    monkeypatch.setattr(servidor, "_CONTACTO", contacto)
+    construidos: list[str] = []
+    monkeypatch.setattr(servidor, "PjudClient", lambda c: construidos.append(c))
+
+    async def llamar() -> CallToolResult:
+        async with Client(servidor.mcp) as cliente:
+            return await cliente.call_tool(HERRAMIENTA, ARGUMENTOS)
+
+    resultado = asyncio.run(llamar())
+    assert resultado.is_error
+    texto = " ".join(b.text for b in resultado.content if isinstance(b, TextContent))
+    assert "MCP_PJUD_CONTACTO" in texto
+    assert "identificar y contactar" in texto, "el fallo tiene que decir por qué se exige"
+    assert not construidos, f"se armó un cliente con {contacto!r} y la petición habría salido"
+
+
+def test_un_contacto_real_pasa_sin_los_espacios_de_alrededor(monkeypatch):
+    monkeypatch.setattr(servidor, "_CONTACTO", "  abogada@estudio-real.cl\n")
+    assert servidor._contacto() == "abogada@estudio-real.cl"

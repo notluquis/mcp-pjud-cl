@@ -24,6 +24,8 @@ ALIAS = "mcp-pjud-cl"
 
 #: Un correo de ejemplo. No es de nadie: el dominio `estudio.cl` no existe como buzón real, y
 #: la guía explica al lado que el valor tiene que ser uno al que de verdad se pueda escribir.
+#: El servidor lo rechaza: está en `CONTACTOS_DE_EJEMPLO`, y un guardia exige que todo correo
+#: publicado esté ahí.
 CONTACTO_EJEMPLO = "informatica@estudio.cl"
 
 

@@ -39,6 +39,10 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
   anotación sale del nombre y viaja en el campo nuevo `poder`.
 - `obtener_texto_sentencia` dice cómo alcanzar las sentencias que no caben en la enumeración, y
   al faltar el texto nombra los campos que sí llegaron.
+- La referencia decía que por stdio sólo se negocia la revisión 2025-11-25: un cliente que abre
+  por `server/discover` negocia 2026-07-28, y Claude Code documenta que lo hace.
+- La documentación atribuía el corte de 2.048 a "el cliente": era el de Claude Code hasta la
+  v2.1.295. El tope del servidor no cambia.
 
 ## [0.21.0] - 2026-11-15
 

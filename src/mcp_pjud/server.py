@@ -171,9 +171,25 @@ ACOTACION = (
 
 # La directiva viaja en el propio protocolo, no sólo en el README: quien conecte este
 # servidor la recibe antes de llamar cualquier herramienta.
-#: Lo que el cliente corta en silencio, y lo corta igual en las instrucciones del servidor y
-#: en la descripción de cada herramienta: es el mismo tope, así que es la misma constante.
+#: Cuánto pueden pesar, en bytes, las instrucciones del servidor y la descripción de cada
+#: herramienta: es el mismo tope, así que es la misma constante.
+#:
+#: Sale del corte que se midió por stdio en Claude Code en agosto de 2026, que cortaba las
+#: dos cosas en 2.048 sin avisar. Ese corte ya no es el de Claude Code (ver
+#: `CORTE_DE_CLAUDE_CODE`), y el tope no se sube a propósito. En UTF-8 un carácter ocupa al
+#: menos un byte y una tilde ocupa dos, así que lo que cabe en 2.048 bytes cabe bajo
+#: cualquier corte de 2.048 caracteres o más, en la versión que sea. Y qué corta Claude
+#: Desktop no está medido.
 TOPE_DEL_CLIENTE = 2048
+
+#: El corte de Claude Code desde `VERSION_DEL_CORTE_NUEVO`, en caracteres: para las
+#: instrucciones del servidor y las descripciones que cargan de entrada, y para las que el
+#: modelo carga por búsqueda. Antes de esa versión el primero era 2.048. Documentado por
+#: Anthropic en https://code.claude.com/docs/en/mcp, no medido acá. Ninguno lo usa el
+#: servidor: existen para que la prosa que los cita tenga contra qué compararse.
+CORTE_DE_CLAUDE_CODE = 4096
+CORTE_DIFERIDO_DE_CLAUDE_CODE = 16_384
+VERSION_DEL_CORTE_NUEVO = "2.1.296"
 
 DIRECTIVA = f"""\
 Consulta pública de causas del Poder Judicial de Chile. Solo lectura: este servidor no
@@ -864,7 +880,7 @@ LO_QUE_EL_LISTADO_NO_TRAE = (
 
 
 #: Qué significa `georreferenciado` en falso, dicho una vez para las dos herramientas que
-#: devuelven actuaciones. Salió de la directiva, que el cliente corta en 2 KB: la salvedad
+#: devuelven actuaciones. Salió de la directiva, que no puede pasar de 2 KB: la salvedad
 #: caía del otro lado del corte, y sin ella un falso de suprema se lee como ausencia probada.
 QUE_SIGNIFICA_EL_FALSO = (
     "`georreferenciado: false` significa que la actuación NO tiene registro georreferenciado "
@@ -1397,9 +1413,8 @@ def documento_de_causa(competencia: str = "civil", ruta: str = "", referencia: s
 
 #: Qué argumento de qué plantilla acepta un conjunto cerrado de valores, y cuál es.
 #:
-#: `completion/complete` existe desde 2024-11-05, así que esto llega también por el saludo que
-#: negocian hoy Claude Desktop, Claude Code, Cursor, VS Code y Codex: es lo único de este
-#: servidor que se completa en el carril que los clientes de verdad hablan.
+#: `completion/complete` existe desde 2024-11-05, así que esto llega por los dos carriles,
+#: también por el saludo clásico que obtiene un cliente que no pregunta por `server/discover`.
 #:
 #: Cada plantilla ofrece SU conjunto y no la unión: `computar-plazo` sólo sirve donde hay
 #: actuaciones del ministro de fe, y ofrecer ahí una competencia que no las publica termina en
@@ -1671,7 +1686,7 @@ def listar_audios_audiencia(
     title="Buscar jurisprudencia",
     annotations=SOLO_LECTURA,
     # Las dos cuentas de completitud vivían acá y en la directiva, y la directiva las decía
-    # mejor: sólo ella distinguía el nulo del cero, y era justo lo que el cliente cortaba a
+    # mejor: sólo ella distinguía el nulo del cero, y era justo lo que Claude Code cortaba a
     # los 2 KB. Ahora se dicen una vez, y acá, que es donde se leen.
     description="Busca sentencias en el Buscador Unificado de Fallos.\n\nVerifica que una "
     "cita existe antes de usarla: con `rol` y `anio` devuelve caratulado, fecha y enlace."

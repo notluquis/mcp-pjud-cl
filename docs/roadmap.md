@@ -500,7 +500,7 @@ caía del otro lado eran tres reglas de las que evitan afirmar de más.
 | | medido antes | tope, y hoy cabe |
 |---|---|---|
 | `tools/list` | 104.475 caracteres | 60.000, presupuesto propio: el cliente no corta, difiere sobre el 10% de su ventana |
-| `instructions` | 3.770 bytes | 2.048 bytes, que es donde el cliente corta |
+| `instructions` | 3.770 bytes | 2.048 bytes, que es donde Claude Code cortaba hasta la v2.1.295 |
 | descripción mayor | 2.390 bytes | 2.048 bytes, el mismo corte |
 
 La columna de la derecha son los topes y no lo que pesa hoy, a propósito: lo de hoy cambia con
@@ -601,10 +601,11 @@ fuera a propósito, porque sus valores dependen de la competencia y la única li
 arma con ella ya elegida.
 
 Esto último es lo único que se ve desde afuera hoy, y por eso la versión es menor y no de
-parche: `completion/complete` existe desde 2024-11-05, así que llega por el saludo que negocian
-los clientes de verdad. Todo lo demás de la revisión vigente que quedaba sin adoptar es
-invisible para cualquier cliente que hoy se conecte, y qué es y por qué no se adopta está más
-abajo, con guardias que lo atan a sus fuentes.
+parche: `completion/complete` existe desde 2024-11-05, así que llegaba por el saludo clásico,
+el único que entonces se medía por stdio. Lo demás de la revisión vigente se creía invisible
+para cualquier cliente; con `mcp` 2.3 el carril moderno sí se alcanza por stdio, lo que se
+midió el 15 de diciembre de 2026. Qué es y por qué no se adopta está más abajo, con guardias
+que lo atan a sus fuentes.
 
 ### 0.17: lo que cuatro sesiones de uso real encontraron — hecho
 
@@ -798,15 +799,20 @@ jurisprudenciales y la competencia de familia. Cada uno con su razón en
 
 ### De la revisión 2026-07-28, lo que no se adopta
 
-Medido contra el ejecutable el 24 de agosto de 2026, para que la próxima revisión no lo vuelva
-a medir. Lo que sí se usa vive en {doc}`herramientas`.
+Medido contra el ejecutable el 24 de agosto de 2026 y vuelto a medir el 15 de diciembre de
+2026, para que la próxima revisión no lo vuelva a medir. Lo que sí se usa vive en
+{doc}`herramientas`.
+
+La segunda medición cambió una premisa: por stdio el carril moderno SÍ se alcanza. Un cliente que
+abre por `server/discover` lo negocia, y Claude Code documenta que lo hace. Las filas cuya razón
+era que el carril moderno no llegaba a nadie se revisaron una por una.
 
 | Pieza | Por qué no |
 |---|---|
-| Iconos por herramienta | el catálogo ya se recorta para caber; el del servidor viaja en el saludo y es el que se ve |
-| `InputRequiredResult` | pedirle un dato a la persona en vez de fallar. La regla 4 ya da un error que nombra qué herramienta resuelve el dato que falta, y esto sólo existe en el carril moderno |
+| Iconos por herramienta | el catálogo ya se recorta para caber; el del servidor viaja en los dos carriles (el saludo y `server/discover`) y es el que se ve |
+| `InputRequiredResult` | pedirle un dato a la persona en vez de fallar. La regla 4 ya da un error que nombra qué herramienta resuelve el dato que falta, y ese error llega en los dos carriles. Esto existe sólo en el carril moderno, así que un cliente en el saludo clásico seguiría necesitando el error: serían dos salidas para el mismo caso |
 | Sampling, roots, elicitación | la revisión no define peticiones del servidor al cliente: no hay nada que adoptar |
-| `tasks/*` | ausente del mapa de métodos del SDK |
+| `tasks/*` | dejó de ser parte de la revisión y pasó a ser una [extensión oficial](https://modelcontextprotocol.io/extensions/overview), `io.modelcontextprotocol/tasks`, en beta al 15 de diciembre de 2026. El SDK de Python trae el mecanismo para declarar extensiones pero no implementa ésta, y `tasks/*` sigue ausente de su mapa de métodos |
 | `extensions` (SEP-2133) | es un registro de extensiones propias, y este servidor no define ninguna |
 | `subscribe` y `listChanged` | el catálogo y los recursos no cambian mientras el proceso vive, así que no hay avisos que emitir. El SDK los derivaba de servir `subscriptions/listen` y los anunciaba en el carril moderno; desde `mcp` 2.3 se apagan con `subscriptions=False` y salen en falso en los dos carriles |
 | Esquema de salida en `obtener_detalle_causa` y `obtener_documento` | apagado a propósito: uno por presupuesto del catálogo, el otro porque devuelve bloques del protocolo y no un modelo |

@@ -119,8 +119,8 @@ Las observadas en causas civiles:
 
 ## Por qué la directiva es corta
 
-El servidor entrega una directiva por el protocolo, y el cliente la **corta en 2.048 bytes sin
-avisar**. Pesaba 3.770, así que 1.722 bytes no llegaban, y lo que caía del otro lado eran tres
+El servidor entrega una directiva por el protocolo, y Claude Code la cortaba en 2.048 sin
+avisar. Pesaba 3.770 bytes, así que 1.722 no llegaban, y lo que caía del otro lado eran tres
 reglas de las que evitan afirmar de más: que `ocultas` en nulo no es cero, que una cita no está
 verificada si la búsqueda no la devolvió, y el régimen de consultas.
 
@@ -131,6 +131,15 @@ Ahora cabe entera, y lo que salió no se borró: se mudó a la herramienta que l
 el modelo lo lee justo antes de usarla. Cada frase mudada tiene guardia de dos caras, presente
 donde manda y **ausente de la directiva**, porque reponerla ahí la llena otra vez en silencio y
 el corte se lleva otra regla.
+
+**El corte se movió y el tope no.** Según la documentación de Claude Code, desde la v2.1.296
+corta en 4.096 caracteres las instrucciones del servidor y las descripciones que cargan de
+entrada, y en 16.384 las que el modelo carga por búsqueda. Eso lo documenta Anthropic y no está
+medido acá. La directiva y cada descripción siguen acotadas a 2.048 bytes por dos razones. Una
+es aritmética: en UTF-8 un carácter ocupa al menos un byte y una tilde ocupa dos, así que lo que
+cabe en 2.048 bytes cabe bajo un corte de 2.048 caracteres o más, en cualquier versión. La otra
+es lo que no se sabe: qué corta Claude Desktop no está medido, y en Claude Code
+`CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` permite bajar el corte.
 
 Es el mismo problema que el catálogo de herramientas, una capa más arriba: pesaba 104.475
 caracteres y el cliente difiere las definiciones sobre el 10% de su ventana, así que una sesión

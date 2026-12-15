@@ -1858,11 +1858,12 @@ def test_todo_catalogo_cacheable_lleva_su_pista():
 
 
 def test_la_pista_de_frescura_no_estorba_en_el_carril_viejo():
-    """Que es el que negocian los clientes por stdio, y donde ese campo no existe.
+    """El del saludo clásico, que es el que obtiene un cliente que abre con `initialize`.
 
-    El SDK lo criba por revisión, así que la pista no llega y el catálogo llega igual. Sin este
-    guardia, una pista puesta para el carril moderno podría estar rompiendo el único que hoy
-    hablan Claude Desktop, Claude Code, Cursor, VS Code y Codex.
+    Ahí ese campo no existe. El SDK lo criba por revisión, así que la pista no llega y el
+    catálogo llega igual. Sin este guardia, una pista puesta para el carril moderno podría
+    estar rompiendo el de cualquier cliente que no pregunte por `server/discover`, o de Claude
+    Code con `MCP_PROTOCOL_NEGOTIATION=legacy`.
     """
     viejo = _listado("legacy").model_dump(by_alias=True)
 
@@ -1990,9 +1991,9 @@ def _completar_del_prompt(prompt: str, argumento: str, valor: str = "") -> Compl
 def test_los_prompts_completan_sus_argumentos_de_conjunto_cerrado():
     """Y cada uno con SU conjunto, no con la unión.
 
-    `completion/complete` existe desde 2024-11-05, así que esto es lo único de este servidor que
-    se completa en el carril que hoy negocian los clientes. Sin esto, la persona escribe la
-    competencia a mano y la plantilla sale armada con un valor que la herramienta rechaza.
+    `completion/complete` existe desde 2024-11-05, así que se completa en los dos carriles,
+    también en el del saludo clásico. Sin esto, la persona escribe la competencia a mano y la
+    plantilla sale armada con un valor que la herramienta rechaza.
 
     Se pide por el cable y no llamando al manejador: entre los dos está el despacho por tipo de
     referencia, que es justo donde una plantilla nueva se cuela sin ser atendida.

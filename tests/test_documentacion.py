@@ -20,8 +20,10 @@ import asyncio
 import base64
 import contextlib
 import json
+import os
 import re
 import subprocess
+import sys
 import tomllib
 import urllib.parse
 from pathlib import Path
@@ -4107,7 +4109,7 @@ def test_lo_que_la_hoja_de_ruta_da_por_cerrado_del_protocolo_sigue_siendo_cierto
         "`tasks/*`": "ausente",
         "Sampling, roots, elicitación": "no define peticiones del servidor al cliente",
         "`subscribe` y `listChanged`": "salen en falso en los dos carriles",
-        "`InputRequiredResult`": "sólo existe en el carril moderno",
+        "`InputRequiredResult`": "existe sólo en el carril moderno",
         "`extensions` (SEP-2133)": "no define ninguna",
     }
     for pieza, dice in esperadas.items():
@@ -4138,15 +4140,15 @@ def test_lo_que_la_hoja_de_ruta_da_por_cerrado_del_protocolo_sigue_siendo_cierto
     )
     # Por revisión y no por `INPUT_REQUIRED_METHODS`, que sale del mapa monolítico y no lleva
     # versión: pertenecer a ese conjunto sólo prueba que existe en ALGUNA, y la fila afirma que
-    # existe en la moderna y no en la que negocian los clientes de hoy.
+    # existe en la moderna y no en la del saludo clásico.
     assert _tools_call_puede_pedir_dato(v), (
         f"`tools/call` dejó de poder devolver `InputRequiredResult` en {v}, así que la fila que "
         "explica por qué no se adopta ya no habla de lo que hay"
     )
     assert not _tools_call_puede_pedir_dato(LATEST_HANDSHAKE_VERSION), (
-        f"`InputRequiredResult` llegó al carril de {LATEST_HANDSHAKE_VERSION}, que es el que "
-        "negocian los clientes por stdio: la fila dice que sólo existe en el moderno, y si ya "
-        "no es así hay que decidir si se adopta"
+        f"`InputRequiredResult` llegó al carril de {LATEST_HANDSHAKE_VERSION}, el del saludo "
+        "clásico: la fila dice que existe sólo en el moderno y que por eso serían dos salidas "
+        "para el mismo caso, y si ya no es así hay que decidir si se adopta"
     )
 
 
@@ -5377,15 +5379,56 @@ def test_la_revision_del_protocolo_que_se_nombra_es_la_del_sdk():
         f"la referencia nombra otra revisión; el SDK trae {LATEST_PROTOCOL_VERSION}"
     )
 
-    # Y la del SALUDO, que es la que de verdad negocia un cliente. Nombrar sólo la más nueva
-    # decía que este servidor habla una revisión que por stdio no habla: todos los clientes
-    # que la guía documenta lo levantan como proceso aparte, y ahí el saludo llega una menos.
+    # Y la del SALUDO clásico, que es la que obtiene un cliente que abre con `initialize`.
     from mcp_types.version import LATEST_HANDSHAKE_VERSION
 
     assert LATEST_HANDSHAKE_VERSION in referencia, (
-        f"la referencia no nombra la revisión que se negocia por stdio, que es "
-        f"{LATEST_HANDSHAKE_VERSION}: es la que obtiene cualquier cliente de los documentados"
+        f"la referencia no nombra la revisión del saludo clásico, que es "
+        f"{LATEST_HANDSHAKE_VERSION}: es la que obtiene un cliente que abre con `initialize`"
     )
+
+
+def test_por_stdio_se_negocian_las_dos_revisiones_que_la_referencia_nombra():
+    """La nota de la referencia dice qué revisión obtiene cada forma de abrir por stdio.
+
+    La versión anterior decía que por stdio el saludo llegaba sólo hasta la revisión vieja y
+    que `server/discover` respondía método desconocido. Se midió con `mcp` 2.0.0; con 2.3 un
+    cliente que abre por `server/discover` sí negocia la nueva, y Claude Code documenta que lo
+    hace. El guardia en proceso (`Client(mcp)`) no lo habría visto, porque ahí el modo
+    automático ya daba la nueva: lo que cambió fue stdio, así que se mide por stdio.
+
+    El servidor exige un contacto para arrancar. Se le da uno de prueba y no se hace ninguna
+    consulta: sólo el saludo.
+    """
+    from mcp.client.stdio import StdioServerParameters
+    from mcp_types.version import LATEST_HANDSHAKE_VERSION, LATEST_PROTOCOL_VERSION
+
+    # El entorno heredado y no uno nuevo: `conftest.py` deja ahí la variable de proxy, y un
+    # entorno limpio la perdería en el proceso hijo.
+    entorno = dict(os.environ, MCP_PJUD_CONTACTO="test@example.cl")
+    proceso = StdioServerParameters(
+        command=sys.executable,
+        args=["-c", "from mcp_pjud.server import main; main()"],
+        env=entorno,
+        cwd=str(RAIZ),
+    )
+
+    async def negociada(modo: str) -> str:
+        async with Client(proceso, mode=modo) as cliente:
+            return cliente.protocol_version
+
+    medido = {modo: asyncio.run(negociada(modo)) for modo in ("legacy", "auto")}
+    assert medido == {"legacy": LATEST_HANDSHAKE_VERSION, "auto": LATEST_PROTOCOL_VERSION}, (
+        f"por stdio se negoció {medido}, y la referencia dice que `legacy` da "
+        f"{LATEST_HANDSHAKE_VERSION} y `auto` da {LATEST_PROTOCOL_VERSION}"
+    )
+
+    referencia = " ".join(_texto(RAIZ / "docs" / "herramientas.md").split())
+    for modo, revision in medido.items():
+        assert f"en modo `{modo}` negocia **{revision}**" in referencia, (
+            f"la referencia no dice que por stdio el modo `{modo}` negocia {revision}, que es "
+            "lo que se acaba de medir"
+        )
 
 
 def test_la_referencia_cita_la_pista_de_frescura_que_de_verdad_viaja():

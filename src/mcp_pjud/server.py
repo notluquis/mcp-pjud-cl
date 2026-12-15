@@ -1354,9 +1354,8 @@ def documento_de_causa(competencia: str = "civil", ruta: str = "", referencia: s
 
 #: Qué argumento de qué plantilla acepta un conjunto cerrado de valores, y cuál es.
 #:
-#: `completion/complete` existe desde 2024-11-05, así que esto llega también por el saludo que
-#: negocian hoy Claude Desktop, Claude Code, Cursor, VS Code y Codex: es lo único de este
-#: servidor que se completa en el carril que los clientes de verdad hablan.
+#: `completion/complete` existe desde 2024-11-05, así que esto llega por los dos carriles,
+#: también por el saludo clásico que obtiene un cliente que no pregunta por `server/discover`.
 #:
 #: Cada plantilla ofrece SU conjunto y no la unión: `computar-plazo` sólo sirve donde hay
 #: actuaciones del ministro de fe, y ofrecer ahí una competencia que no las publica termina en

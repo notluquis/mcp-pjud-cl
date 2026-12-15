@@ -46,18 +46,29 @@ que no caben viven en la herramienta que las necesita:
 Por qué se repartieron así se explica en [Cómo se usa e interpreta](uso.md).
 
 :::{note} Qué revisión del protocolo habla este servidor
-**Depende del transporte, y conviene decir las dos.** El SDK instalado conoce hasta
-**2026-07-28**, la revisión sin estado donde los servidores publican lo suyo por
-`server/discover`. Por ahí se habla cuando el cliente vive en el mismo proceso.
+**Depende de cómo abra la conexión el cliente, no del transporte.** El SDK instalado conoce
+hasta **2026-07-28**, la revisión sin estado donde los servidores publican lo suyo por
+`server/discover`. El saludo clásico, `initialize`, llega hasta **2025-11-25**.
 
-Todos los clientes que esta guía documenta lo levantan como **proceso aparte por stdio**, y ahí
-el saludo llega hasta **2025-11-25**: es lo que negocia Claude Desktop, Claude Code, Cursor, VS
-Code y Codex. Medido pidiendo `2026-07-28` en el saludo y viendo qué contesta. En esa ruta
-`server/discover` no se alcanza, así que quien lo intente recibe método desconocido.
+Por stdio, que es como lo levantan todos los clientes que esta guía documenta, se alcanzan las
+dos. Un cliente que abre con `initialize` recibe 2025-11-25 aunque pida `2026-07-28`, y en esa
+conexión `server/discover` se rechaza. Uno que abre preguntando por `server/discover` se queda
+con la revisión nueva. Medido el 15 de diciembre de 2026 con el cliente del SDK contra el
+servidor en otro proceso: en modo `legacy` negocia **2025-11-25** y en modo `auto` negocia
+**2026-07-28**. La medición anterior, del 23 de agosto de 2026 con `mcp` 2.0.0, encontró que
+por stdio `server/discover` respondía método desconocido; con `mcp` 2.3 responde.
+
+Claude Code abre de la segunda forma. Según su documentación, desde la v2.1.274 usa por
+defecto un runtime que les pregunta a los servidores stdio si soportan la revisión nueva y la
+usa con los que sí; `MCP_PROTOCOL_NEGOTIATION=legacy` lo deja en el saludo clásico, y sin esa
+variable puede dejar de preguntarle a un servidor stdio durante 7 días. Eso lo documenta
+Anthropic y no está medido acá. Qué negocian Claude Desktop, Cursor, VS Code y Codex no está
+medido.
 
 Los dos números salen del SDK y no de la memoria: `tests/test_documentacion.py` los compara
 contra `LATEST_PROTOCOL_VERSION` y `LATEST_HANDSHAKE_VERSION`, así que actualizar la dependencia
-y no esta página deja la suite en rojo.
+y no esta página deja la suite en rojo. La medición por stdio también se repite ahí, en cada
+corrida, con el servidor levantado como proceso aparte.
 
 Por el carril de 2026-07-28 los catálogos viajan con una pista de frescura: `tools/list`,
 `prompts/list`, `resources/list`, `resources/templates/list` y `server/discover` salen con

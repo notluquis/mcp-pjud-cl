@@ -37,6 +37,18 @@ HoraLocal = Annotated[
     WithJsonSchema({"type": "string", "pattern": r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$"}),
 ]
 
+
+def con_y(nombres: list[str]) -> str:
+    """Los nombres como los enumera una frase en español, con la `y` antes del último.
+
+    Con coma sola, "en apelaciones, penal va el LIBRO" se puede leer como una sola cosa
+    llamada "apelaciones penal", y una sesión de prueba dudó justo ahí.
+    """
+    if len(nombres) < 2:
+        return "".join(nombres)
+    return f"{', '.join(nombres[:-1])} y {nombres[-1]}"
+
+
 #: El origen de la Oficina Judicial Virtual. Vive acá y no en el cliente porque el parser lo
 #: necesita para armar el enlace de descarga de un audio, y el cliente importa del parser y no
 #: al revés. `client.BASE` es este mismo, reexportado.

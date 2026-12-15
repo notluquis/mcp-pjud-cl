@@ -40,7 +40,7 @@ import httpx2 as httpx
 from pydantic import BaseModel, Field
 
 from .client import INTERVALO_MINIMO, PASO_SESION, Transporte
-from .parser import EstructuraInesperada, PlataformaRechaza
+from .parser import EstructuraInesperada, PlataformaRechaza, con_y
 
 BASE = "https://juris.pjud.cl"
 
@@ -1201,7 +1201,8 @@ class JurisClient(Transporte):
         # petición: se relee el cuerpo que `buscar` acaba de traer. `Sentencia` no lo lleva a
         # propósito, para que una búsqueda no arrastre veinticinco mil caracteres por fila.
         campos = BUSCADORES[buscador.lower()].campos
-        docs = json.loads(self._ultima_respuesta or "{}").get("response", {}).get("docs", [])
+        respuesta = json.loads(self._ultima_respuesta or "{}")
+        docs = respuesta.get("response", {}).get("docs", [])
         crudo = docs[indice] if len(docs) > indice else {}
         s = r.sentencias[indice]
         anon = s.anonimizada
@@ -1214,12 +1215,12 @@ class JurisClient(Transporte):
             # 2026 (3 de 3 en apelaciones) no pudo decir cuál era. Todos y no sólo los que
             # dicen `texto`: un nombre nuevo no tiene por qué conservar la raíz.
             traidos = sorted(k for k, v in crudo.items() if v not in (None, "", [], {}))
-            resaltado = "highlighting" in json.loads(self._ultima_respuesta or "{}")
+            resaltado = "highlighting" in respuesta
             raise EstructuraInesperada(
                 f"La sentencia {rol}-{anio} llegó sin el campo {clave!r}, que es donde el "
                 "buscador publica su texto. Devolver una cadena vacía se leería como una "
                 "sentencia sin contenido. Campos con valor que sí trae: "
-                f"{', '.join(traidos) or 'ninguno'}. La respuesta "
+                f"{con_y(traidos) or 'ninguno'}. La respuesta "
                 f"{'trae' if resaltado else 'no trae'} bloque `highlighting`."
             )
         return TextoSentencia(

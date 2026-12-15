@@ -106,6 +106,7 @@ from .parser import (
     CausaEncontrada,
     DetalleCausa,
     Georreferencia,
+    con_y,
 )
 
 #: Con qué hay que acotar las búsquedas de nombre, RUT y fecha, según la competencia. Se
@@ -130,17 +131,6 @@ _CON_GEORREFERENCIA = sorted(n for n in MODULOS if n in GEORREFERENCIA)
 
 
 #: La misma regla dicha una vez, para las tres herramientas que la comparten.
-def _y(nombres: list[str]) -> str:
-    """Los nombres como los enumera una frase en español, con la `y` antes del último.
-
-    Con coma sola, "en apelaciones, penal va el LIBRO" se puede leer como una sola cosa
-    llamada "apelaciones penal", y una sesión de prueba dudó justo ahí.
-    """
-    if len(nombres) < 2:
-        return "".join(nombres)
-    return f"{', '.join(nombres[:-1])} y {nombres[-1]}"
-
-
 #: Los campos de una sentencia que no todo buscador declara. Sale de comparar el modelo con el
 #: mapa de cada uno: los seis llegaban en cadena vacía donde nadie los publica.
 _OPCIONALES_DE_LA_SENTENCIA = [
@@ -167,15 +157,15 @@ def _por_quien_los_publica(campos: list[str]) -> str:
     for campo in campos:
         grupos.setdefault(tuple(buscadores_que_publican(campo)), []).append(campo)
     return "; ".join(
-        f"{_y([f'`{c}`' for c in cs])} en {_y(list(quien))}" for quien, cs in grupos.items()
+        f"{con_y([f'`{c}`' for c in cs])} en {con_y(list(quien))}" for quien, cs in grupos.items()
     )
 
 
 ACOTACION = (
     "Las búsquedas por nombre, por RUT y por fecha hay que acotarlas, y con qué depende de "
-    f"la competencia: {_y(_EXIGEN_TRIBUNAL)} exigen `tribunal`; "
-    f"{_y(_EXIGEN_CORTE)} exige `corte` y NO acepta tribunal; "
-    f"{_y(_SIN_ACOTAR)} no exige ninguna de las dos. La búsqueda por rol no exige "
+    f"la competencia: {con_y(_EXIGEN_TRIBUNAL)} exigen `tribunal`; "
+    f"{con_y(_EXIGEN_CORTE)} exige `corte` y NO acepta tribunal; "
+    f"{con_y(_SIN_ACOTAR)} no exige ninguna de las dos. La búsqueda por rol no exige "
     "acotar en ninguna."
 )
 
@@ -199,7 +189,7 @@ Suelen diferir en varios días. Si `discrepancia_fechas` es verdadero, las dos f
 sitio no coinciden: informarlo en vez de elegir una.
 
 `georreferenciado: false` prueba que no hay registro SÓLO en
-{_y(_CON_GEORREFERENCIA)}, que son las que publican esa columna; en el resto
+{con_y(_CON_GEORREFERENCIA)}, que son las que publican esa columna; en el resto
 significa que no hay dónde mirar. Y `true` significa que el sitio lo ofrece, no que exista:
 está medido que una de seis abre un panel vacío, y saberlo cuesta pedir
 `obtener_georreferencia`.
@@ -555,15 +545,15 @@ _CON_LIBRO_POR_NOMBRE = sorted(set(_CON_LIBRO) - {"penal"})
 Tipo = Annotated[
     str,
     Field(
-        description=f"Letra del rol en {_y(_CON_LETRA)}; en civil son C, V, E, A, F o I y en "
+        description=f"Letra del rol en {con_y(_CON_LETRA)}; en civil son C, V, E, A, F o I y en "
         f"cobranza {TIPOS_MEDIDOS_EN_COBRANZA} y en laboral {TIPOS_MEDIDOS_EN_LABORAL}, "
         "medidas. "
-        f"En {_y(_CON_LIBRO_POR_NOMBRE)} va el LIBRO en vez de una letra (por ejemplo "
+        f"En {con_y(_CON_LIBRO_POR_NOMBRE)} va el LIBRO en vez de una letra (por ejemplo "
         "'Protección' o 'Exhorto'): ahí el número de rol se repite entre libros, así que sin "
         "él la consulta es ambigua y la herramienta falla en vez de abrir la causa "
         f"equivocada. En penal el rol también lleva libro pero se busca por su CÓDIGO: medido, "
         f"{TIPO_PENAL_MEDIDO!r} es {LIBRO_DEL_TIPO_PENAL_MEDIDO}, y con el nombre el listado "
-        f"vuelve vacío. En {_y(_SIN_TIPO)} el rol no lleva nada adelante y este campo va "
+        f"vuelve vacío. En {con_y(_SIN_TIPO)} el rol no lleva nada adelante y este campo va "
         "VACÍO."
     ),
 ]
@@ -587,17 +577,17 @@ TribunalQueAcota = Annotated[
     int | None,
     Field(
         description="Código del tribunal, para acotar la búsqueda. Obligatorio cuando la "
-        f"competencia es una de: {_y(_EXIGEN_TRIBUNAL)}. En "
-        f"{_y(_EXIGEN_CORTE + _SIN_ACOTAR)} la plataforma no lo usa."
+        f"competencia es una de: {con_y(_EXIGEN_TRIBUNAL)}. En "
+        f"{con_y(_EXIGEN_CORTE + _SIN_ACOTAR)} la plataforma no lo usa."
     ),
 ]
 TribunalDelRol = Annotated[
     int | None,
     Field(
-        description=f"Código del tribunal. En {_y(_EXIGEN_TRIBUNAL)} la plataforma lo "
+        description=f"Código del tribunal. En {con_y(_EXIGEN_TRIBUNAL)} la plataforma lo "
         f"acepta opcional, y {EL_ROL_NO_BASTA}: omitirlo no amplía la búsqueda, la hace barrer "
         "y devuelve una causa por juzgado, cada una con sus partes. Indicarlo salvo que se "
-        f"quiera justamente ese barrido. En {_y(_EXIGEN_CORTE + _SIN_ACOTAR)} la "
+        f"quiera justamente ese barrido. En {con_y(_EXIGEN_CORTE + _SIN_ACOTAR)} la "
         "plataforma no lo usa."
     ),
 ]
@@ -605,10 +595,10 @@ TribunalQueDesambigua = Annotated[
     int | None,
     Field(
         description="Código del tribunal. Esta herramienta devuelve UNA causa, así que el "
-        f"tribunal no acota nada: la identifica. En {_y(_EXIGEN_TRIBUNAL)}, donde "
+        f"tribunal no acota nada: la identifica. En {con_y(_EXIGEN_TRIBUNAL)}, donde "
         f"{EL_ROL_NO_BASTA}, sin él la llamada falla por ambigüedad en vez de abrir la causa "
-        f"de otra persona. En {_y(_EXIGEN_CORTE)} eso lo hace `corte`, y en "
-        f"{_y(_SIN_ACOTAR)} no hace falta ninguno de los dos."
+        f"de otra persona. En {con_y(_EXIGEN_CORTE)} eso lo hace `corte`, y en "
+        f"{con_y(_SIN_ACOTAR)} no hace falta ninguno de los dos."
     ),
 ]
 Paginas = Annotated[
@@ -712,7 +702,7 @@ CorteQueAcota = Annotated[
     int | None,
     Field(
         description="Código de la corte, para acotar la búsqueda. Obligatorio cuando la "
-        f"competencia es una de: {_y(_EXIGEN_CORTE)}, donde la plataforma responde "
+        f"competencia es una de: {con_y(_EXIGEN_CORTE)}, donde la plataforma responde "
         f"'Por favor seleccione una Corte para la búsqueda'. {_CORTE_DE_MAS}"
     ),
 ]
@@ -720,7 +710,7 @@ CorteDelRol = Annotated[
     int | None,
     Field(
         description="Código de la corte. En "
-        f"{_y(_EXIGEN_CORTE)} el mismo número de rol existe en varias, así que "
+        f"{con_y(_EXIGEN_CORTE)} el mismo número de rol existe en varias, así que "
         f"omitirla devuelve una causa por corte. {_CORTE_DE_MAS}"
     ),
 ]
@@ -728,7 +718,7 @@ CorteQueDesambigua = Annotated[
     int | None,
     Field(
         description="Código de la corte. Esta herramienta devuelve UNA causa, así que la corte "
-        f"no acota nada: la identifica. En {_y(_EXIGEN_CORTE)} el mismo rol y el mismo "
+        f"no acota nada: la identifica. En {con_y(_EXIGEN_CORTE)} el mismo rol y el mismo "
         "libro existen en varias cortes, y sin ella la llamada falla por ambigüedad. "
         f"{_CORTE_DE_MAS}"
     ),
@@ -794,7 +784,7 @@ def _competencias_que_publican(campo: str) -> list[str]:
 
 
 _SOLO_DE_UNA_COMPETENCIA = "; ".join(
-    f"{_y([f'`{c}`' for c in campos])} en {_y(list(quien))}"
+    f"{con_y([f'`{c}`' for c in campos])} en {con_y(list(quien))}"
     for quien, campos in {
         tuple(_competencias_que_publican(c)): [
             n
@@ -823,9 +813,9 @@ LO_QUE_EL_LISTADO_NO_TRAE = (
     "la `corte`. Sin repetirlos abre el mismo rol de otra competencia o de otro juzgado, que "
     "existe y se ve bien. Si la búsqueda ya iba acotada se reusa ese mismo código; si no, la "
     "fila publica el NOMBRE del tribunal o de la corte y el código se resuelve con "
-    f"`listar_tribunales` o `listar_cortes`. En {_y(_SIN_ACOTAR)} no hay ninguno de los "
+    f"`listar_tribunales` o `listar_cortes`. En {con_y(_SIN_ACOTAR)} no hay ninguno de los "
     "dos que resolver ni que repetir, y la competencia se repite igual que en el resto. En "
-    f"{_y(_SIN_DETALLE)} no hay detalle: se rechaza por decisión, no por no estar "
+    f"{con_y(_SIN_DETALLE)} no hay detalle: se rechaza por decisión, no por no estar "
     "medido."
 )
 
@@ -835,7 +825,7 @@ LO_QUE_EL_LISTADO_NO_TRAE = (
 #: caía del otro lado del corte, y sin ella un falso de suprema se lee como ausencia probada.
 QUE_SIGNIFICA_EL_FALSO = (
     "`georreferenciado: false` significa que la actuación NO tiene registro georreferenciado "
-    f"(art. 9 inc. 3 Ley 20.886) SÓLO en {_y(_CON_GEORREFERENCIA)}, que son las que "
+    f"(art. 9 inc. 3 Ley 20.886) SÓLO en {con_y(_CON_GEORREFERENCIA)}, que son las que "
     "publican esa columna. En el resto, el falso significa que no hay dónde mirar. Y `true` "
     "significa que el sitio lo ofrece, no que exista: está medido que una de seis abre un "
     "panel vacío."
@@ -1648,7 +1638,7 @@ def listar_audios_audiencia(
     "porque `filas` acota cuántas se piden. Cualquiera de las dos mayor que cero significa "
     "que la lista es un subconjunto, y hay que decirlo.\n\n`ocultas` en cero no prueba que "
     "la lista esté completa, y en NULO tampoco: nulo no es cero, es que en ese buscador no se "
-    f"puede saber. Sólo {_y(_CON_OCULTAS)} la trae con número.\n\n`no_entregadas` "
+    f"puede saber. Sólo {con_y(_CON_OCULTAS)} la trae con número.\n\n`no_entregadas` "
     "mayor que cero se resuelve pidiendo la página siguiente con `desplazamiento` en "
     "`desplazamiento + filas`, hasta que llegue a cero. Cada página cuesta una petición con "
     "su intervalo, así que se recorre lo que hace falta y no el índice entero.\n\nMedido el "
@@ -1764,7 +1754,7 @@ def obtener_texto_sentencia(
             "que ese buscador publique de cada una, y hay que elegir.\n\nEl número sale de esa "
             "ENUMERACIÓN y NO de una regla sobre el orden: está medido que el orden NO es "
             "estable, en un rol la de reemplazo llega primera y en otro segunda. En "
-            f"{_y(buscadores_que_publican('resultado_recurso'))}, que publican el resultado, "
+            f"{con_y(buscadores_que_publican('resultado_recurso'))}, que publican el resultado, "
             f"la que dice {ROTULO_DE_LA_DE_REEMPLAZO} confirma en una línea y la otra trae el "
             "razonamiento; en el resto la enumeración distingue por caratulado y fecha, que es "
             "lo que esos buscadores publican.",
@@ -1814,17 +1804,17 @@ TribunalDeLaPlantilla = Annotated[
     int | None,
     Field(
         description="Código del tribunal, si se sabe. En "
-        f"{_y(_EXIGEN_TRIBUNAL)} hace falta para abrir una causa concreta, porque "
+        f"{con_y(_EXIGEN_TRIBUNAL)} hace falta para abrir una causa concreta, porque "
         f"{EL_ROL_NO_BASTA}. Cuando no se sabe, la plantilla dice cómo resolverlo en vez de "
-        f"exigirlo acá. En {_y(_EXIGEN_CORTE + _SIN_ACOTAR)} la plataforma no lo usa."
+        f"exigirlo acá. En {con_y(_EXIGEN_CORTE + _SIN_ACOTAR)} la plataforma no lo usa."
     ),
 ]
 CorteDeLaPlantilla = Annotated[
     int | None,
     Field(
-        description=f"Código de la corte, si se sabe. En {_y(_EXIGEN_CORTE)} el mismo "
+        description=f"Código de la corte, si se sabe. En {con_y(_EXIGEN_CORTE)} el mismo "
         "rol y el mismo libro existen en varias, así que hace falta para abrir una causa "
-        f"concreta. En {_y(_EXIGEN_TRIBUNAL + _SIN_ACOTAR)} la plataforma no lo usa."
+        f"concreta. En {con_y(_EXIGEN_TRIBUNAL + _SIN_ACOTAR)} la plataforma no lo usa."
     ),
 ]
 
@@ -1920,7 +1910,7 @@ Desde cuándo corre el plazo en esta causa.
 
 4. Decir qué NO cubre esta lectura, junto con el resultado y no después:
 
-   - Estas actuaciones sólo se publican en {_y(_CON_RECEPTOR)}.
+   - Estas actuaciones sólo se publican en {con_y(_CON_RECEPTOR)}.
      Que no aparezca ninguna no prueba que no existan: prueba que ahí termina lo que ese
      panel publica.
    - Son las del ministro de fe, no la historia entera: las resoluciones y las notificaciones
@@ -1967,7 +1957,7 @@ En qué estado está esta causa.
 3. Enumerar panel por panel qué vino, distinguiendo tres estados que NO son lo mismo:
 
    - NULO: {competencia} no publica ese panel, y la pregunta no tiene respuesta acá.
-     Las competencias con al menos un panel medido son {_y(_CON_DETALLE)},
+     Las competencias con al menos un panel medido son {con_y(_CON_DETALLE)},
      y cada una publica los suyos.
    - Lista vacía: el panel existe y no trae filas. Eso sí es una respuesta.
    - Con elementos: lo que hay.
@@ -2037,13 +2027,13 @@ def verificar_cita(
 Si el Buscador Unificado de Fallos publica la sentencia de esta cita.
 
 1. Pedir `buscar_jurisprudencia` con rol={rol}, anio={anio}, buscador={buscador!r}{frase}.
-   Los buscadores que este servidor acepta son {_y(sorted(BUSCADORES))}.
+   Los buscadores que este servidor acepta son {con_y(sorted(BUSCADORES))}.
    Cada uno indexa lo suyo: preguntarle al que no es devuelve una lista sin la sentencia.
 
 2. Informar SIEMPRE las dos cuentas de completitud, las dos y no una:
 
    - `ocultas` son las coincidencias que la plataforma reserva a una consulta anónima.
-     Sólo {_y(_CON_OCULTAS)} la trae con número, y en NULO no es cero: es que ahí no
+     Sólo {con_y(_CON_OCULTAS)} la trae con número, y en NULO no es cero: es que ahí no
      se puede saber.
    - `no_entregadas` son las visibles que esta llamada no trajo porque `filas` acota cuántas
      se piden. Mayor que cero se resuelve pidiendo la página siguiente con `desplazamiento` en

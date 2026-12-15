@@ -324,6 +324,9 @@ _VOLATILES = {"referencia", "documento_referencia"}
 #: apremio no, y contándolo salían seis litigantes donde hay cuatro.
 _COMPLEMENTARIOS = {"poder"}
 
+#: Lo que no cuenta para decidir si dos filas son la misma.
+_FUERA_DE_LA_CLAVE = _VOLATILES | _COMPLEMENTARIOS
+
 
 def _complementar(previas: list, fila) -> None:
     """Suma `fila` a las que ya se vieron con la misma clave, según `_COMPLEMENTARIOS`."""
@@ -2679,7 +2682,7 @@ class PjudClient(Transporte):
                 if filas is None:
                     return None
                 for fila in filas:
-                    clave = fila.model_dump_json(exclude=_VOLATILES | _COMPLEMENTARIOS)
+                    clave = fila.model_dump_json(exclude=_FUERA_DE_LA_CLAVE)
                     previas = vistos.setdefault(clave, [])
                     _complementar(previas, fila)
             return [fila for previas in vistos.values() for fila in previas]

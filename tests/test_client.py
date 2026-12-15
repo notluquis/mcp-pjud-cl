@@ -3139,6 +3139,10 @@ def test_una_lista_que_no_es_de_objetos_levanta(monkeypatch):
     c, _ = _cliente_de_combos(monkeypatch, ["COD_CORTE", "GLS_CORTE"])
     with pytest.raises(EstructuraInesperada, match="elementos str en vez de objetos"):
         c.listar_cortes()
+    # Un nulo también: es el elemento raro que más fácil se confunde con "no hay ninguno".
+    c, _ = _cliente_de_combos(monkeypatch, [{"COD_CORTE": "10"}, None])
+    with pytest.raises(EstructuraInesperada, match="elementos NoneType en vez de objetos"):
+        c.listar_cortes()
 
 
 def test_un_listado_de_tribunales_vacio_levanta_en_vez_de_publicarse(monkeypatch):

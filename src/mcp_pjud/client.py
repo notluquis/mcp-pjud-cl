@@ -1806,11 +1806,11 @@ class PjudClient(Transporte):
             )
         # Y cada elemento un objeto: quien llama hace `f.get(...)`, y una lista de cadenas o de
         # listas reventaba ahí con un `AttributeError` que no dice que la plataforma cambió.
-        raros = sorted({type(f).__name__ for f in cuerpo if not isinstance(f, dict)})
+        raros = [type(f).__name__ for f in cuerpo if not isinstance(f, dict)]
         if raros:
             raise EstructuraInesperada(
-                f"{ruta} devolvió una lista con elementos {', '.join(raros)} en vez de objetos. "
-                "La estructura de la plataforma cambió."
+                f"{ruta} devolvió una lista con elementos {raros[0]} en vez de "
+                "objetos. La estructura de la plataforma cambió."
             )
         return cuerpo
 

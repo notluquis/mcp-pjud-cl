@@ -23,6 +23,7 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 - Plugin de Claude Code con su mercado en este repositorio:
   `/plugin marketplace add notluquis/mcp-pjud-cl`.
 - Cada versión se publica en el registro de MCP como `io.github.notluquis/mcp-pjud-cl`.
+- `PRIVACIDAD.md`: qué datos pasan por el servidor, a quién llegan y qué no se guarda.
 
 ### Cambiado
 

@@ -31,18 +31,12 @@ el acceso legítimo de quienes tienen plazos corriendo.
 
 ## Qué hace este software con tus datos
 
-- **No persiste nada.** Consulta y devuelve. No hay base de datos ni caché en disco.
-- **No pide credenciales.** Sólo consulta información pública; no usa Clave Única.
-- **No envía datos a terceros.** La única conexión saliente es a
-  `oficinajudicialvirtual.pjud.cl`.
-- **Bitácora en memoria**: registra timestamp, URL y código de estado de cada petición, para
-  poder acreditar uso razonable. Se pierde al terminar el proceso.
-
-El `User-Agent` incluye el correo de contacto que configures en `MCP_PJUD_CONTACTO`. Es
-deliberado: el Poder Judicial debe poder identificar y contactar a quien consulta. Si eso te
-incomoda, esta herramienta no es para ti.
+Está en [`PRIVACIDAD.md`](../PRIVACIDAD.md): qué se consulta y a quién, qué registra la
+bitácora, y qué queda fuera del servidor. Vive en un solo lugar para que no haya dos versiones
+que se contradigan.
 
 ## Dependencias
 
-Cuatro en producción: `mcp`, `httpx`, `lxml`, `pydantic`. Dependabot vigila actualizaciones
-de seguridad semanalmente.
+Las de producción están declaradas en `pyproject.toml`, cada una con la razón de su piso.
+Dependabot vigila las de Python, las acciones de GitHub y las dos herramientas con que se
+publica cada versión, con la frecuencia que fija `.github/dependabot.yml`.

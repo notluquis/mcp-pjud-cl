@@ -6210,6 +6210,7 @@ def _lo_que_se_copia_para_instalar() -> list[Path]:
             *(RAIZ / "docs").glob("*.py"),
             *RAIZ.glob("*.json"),
             *(RAIZ / ".claude-plugin").glob("*.json"),
+            *(RAIZ / "plugin" / ".claude-plugin").glob("*.json"),
         }
     )
 
@@ -6382,8 +6383,13 @@ def test_el_paquete_mcpb_lleva_lo_que_hace_falta_para_construirlo():
     assert ".python-version" not in archivos
 
 
+#: En un subdirectorio y no en la raíz: con `source: "./"` el repositorio entero era el plugin,
+#: y Claude Code avisaba que el `CLAUDE.md` de la raíz no se carga como contexto.
+_RAIZ_DEL_PLUGIN = RAIZ / "plugin"
+
+
 def _plugin() -> dict:
-    return json.loads(_texto(RAIZ / ".claude-plugin" / "plugin.json"))
+    return json.loads(_texto(_RAIZ_DEL_PLUGIN / ".claude-plugin" / "plugin.json"))
 
 
 def test_el_plugin_instala_lo_mismo_que_las_guias():
@@ -6433,7 +6439,7 @@ def test_el_mercado_ofrece_el_plugin_de_este_mismo_repositorio():
         assert f"/plugin marketplace add {dueno_y_nombre}" in texto, guia
         assert f"/plugin install {entrada['name']}@{mercado['name']}" in texto, guia
     assert entrada["name"] == plugin["name"]
-    assert entrada["source"] == "./"
+    assert (RAIZ / entrada["source"]).resolve() == _RAIZ_DEL_PLUGIN.resolve()
     # Una versión en la entrada sería una segunda copia, y al instalar gana la de plugin.json.
     assert "version" not in entrada
     # Claude Code rechaza los nombres que pasan por suyos.
@@ -6517,7 +6523,7 @@ def test_el_icono_png_sale_del_svg_que_el_servidor_anuncia():
 
     from mcp_pjud.server import _ICONO_SVG
 
-    png = (RAIZ / "icon.png").read_bytes()
+    png = (_RAIZ_DEL_PLUGIN / "icon.png").read_bytes()
     bloques = _bloques_png(png)
     ancho, alto = struct.unpack(">II", dict(bloques)[b"IHDR"][:8])
     # 512 es lo que recomienda el manifiesto MCPB y cae dentro de lo que pide el directorio
@@ -6532,9 +6538,11 @@ def test_el_icono_png_sale_del_svg_que_el_servidor_anuncia():
 
 
 def test_el_paquete_y_el_plugin_usan_el_icono_versionado():
-    assert _manifiesto_mcpb()["icon"] == "icon.png"
-    raiz_del_plugin = RAIZ / ".claude-plugin" / ".."
-    assert (raiz_del_plugin / _plugin()["icon"]).resolve() == (RAIZ / "icon.png").resolve()
+    """Un solo PNG para los dos. Vive dentro del plugin porque las rutas del plugin no pueden
+    salir de su raíz, y el paquete MCPB lo nombra con su ruta desde la raíz del repositorio."""
+    icono = (_RAIZ_DEL_PLUGIN / "icon.png").resolve()
+    assert (RAIZ / _manifiesto_mcpb()["icon"]).resolve() == icono
+    assert (_RAIZ_DEL_PLUGIN / _plugin()["icon"]).resolve() == icono
 
 
 def test_la_politica_de_privacidad_del_paquete_es_un_archivo_del_repositorio():

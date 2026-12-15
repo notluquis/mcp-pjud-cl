@@ -29,7 +29,7 @@ sys.path.insert(0, str(RAIZ / "src"))
 from mcp_pjud.server import _ICONO_SVG  # noqa: E402
 
 #: Dónde queda el PNG. Lo leen `manifest.json` y el plugin.
-DESTINO = RAIZ / "icon.png"
+DESTINO = RAIZ / "plugin" / "icon.png"
 LADO = 512
 #: La clave del bloque `tEXt` con la suma del SVG de origen.
 CLAVE = b"mcp-pjud:svg-sha256"

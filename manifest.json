@@ -15,7 +15,7 @@
   "homepage": "https://github.com/notluquis/mcp-pjud-cl",
   "documentation": "https://mcp-pjud-cl.readthedocs.io",
   "support": "https://github.com/notluquis/mcp-pjud-cl/issues",
-  "icon": "icon.png",
+  "icon": "plugin/icon.png",
   "server": {
     "type": "uv",
     "entry_point": "src/mcp_pjud/__main__.py",

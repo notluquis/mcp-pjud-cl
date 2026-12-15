@@ -33,8 +33,10 @@ entre las dos fechas llega antes que cualquier resultado:
 > Suelen diferir en varios días. [...] Una búsqueda que no encuentra no prueba que algo no
 > exista. Las causas reservadas no aparecen en la consulta pública.
 
-La directiva cabe en **2.048 bytes**, que es donde el cliente la corta sin avisar. Las reglas
-que no caben viven en la herramienta que las necesita:
+La directiva cabe en **2.048 bytes**, porque Claude Code la cortaba en 2.048 sin avisar hasta
+la v2.1.295. Desde la v2.1.296 corta más lejos, y por qué el tope no se movió se explica en
+[Cómo se usa e interpreta](uso.md#por-que-la-directiva-es-corta). Las reglas que no caben viven
+en la herramienta que las necesita:
 
 | regla | dónde está |
 |---|---|

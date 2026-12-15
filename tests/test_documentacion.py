@@ -726,9 +726,10 @@ HERRAMIENTAS_QUE_LLEGARON = 10
 #: proteger.
 HERRAMIENTAS_DE_ESE_DIA = 14
 
-#: Claude Code trunca en 2 KB cada descripción de herramienta y las instrucciones del servidor,
-#: en silencio. Lo que cae del otro lado del corte no llega y nadie lo nota. El número sale del
-#: código, que es donde lo mira quien escribe la prosa.
+#: Claude Code truncaba en 2 KB cada descripción de herramienta y las instrucciones del
+#: servidor, en silencio, y el tope se quedó ahí aunque su corte se movió. Lo que cae del otro
+#: lado de un corte no llega y nadie lo nota. El número sale del código, que es donde lo mira
+#: quien escribe la prosa.
 TOPE_DE_UNA_DESCRIPCION = TOPE_DEL_CLIENTE
 
 
@@ -770,8 +771,9 @@ def test_la_directiva_entera_llega_al_modelo():
 
     pesa = len(DIRECTIVA.encode())
     assert pesa <= TOPE_DEL_CLIENTE, (
-        f"la directiva pesa {pesa} bytes y el cliente corta en {TOPE_DEL_CLIENTE}, sin avisar. "
-        "Lo que sobra no llega, y lo que sobra es el final"
+        f"la directiva pesa {pesa} bytes y el tope es {TOPE_DEL_CLIENTE}, el corte que se midió "
+        "en Claude Code. Lo que sobra no llega a un cliente que corte ahí, y lo que sobra es el "
+        "final"
     )
     for regla in (
         f"hasta {RAFAGA_MAXIMA} peticiones",
@@ -803,11 +805,65 @@ def test_la_directiva_entera_llega_al_modelo():
         f"la hoja de ruta explica el diferimiento del catálogo y no cita su tope ({presupuesto})"
     )
     donde_corta = re.compile(r"(?:corta en|cabe en) \*{0,2}([\d.]+) bytes")
+    citas = 0
     for fuente in PROSA:
         for cita in donde_corta.finditer(_texto(fuente)):
+            citas += 1
             assert cita.group(1) == escrito, (
                 f"{fuente.relative_to(RAIZ)} dice que el corte es a los {cita.group(1)} bytes "
                 f"y la constante son {escrito}"
+            )
+    # Sin esto el barrido de arriba no puede fallar: si la prosa deja de usar esos verbos, no
+    # encuentra nada que comparar y queda verde.
+    assert citas, "ninguna página dice dónde corta o cuánto cabe: el barrido no compara nada"
+
+
+def test_la_prosa_cita_el_corte_vigente_de_claude_code():
+    """El corte de Claude Code se movió y la prosa decía "el cliente corta en 2.048".
+
+    Desde la v2.1.296 son 4.096 caracteres para lo que carga de entrada y 16.384 para lo que
+    carga por búsqueda; antes eran 2.048. El tope de este servidor no se movió, y la razón es
+    aritmética: un carácter ocupa al menos un byte, así que un tope en bytes que no pasa del
+    corte en caracteres cabe siempre. Si alguien sube el tope sobre el corte, esa razón deja de
+    valer y la página que la da queda mintiendo.
+    """
+    from mcp_pjud.server import (
+        CORTE_DE_CLAUDE_CODE,
+        CORTE_DIFERIDO_DE_CLAUDE_CODE,
+        VERSION_DEL_CORTE_NUEVO,
+    )
+
+    assert TOPE_DEL_CLIENTE <= CORTE_DE_CLAUDE_CODE, (
+        f"el tope ({TOPE_DEL_CLIENTE} bytes) pasó del corte de Claude Code "
+        f"({CORTE_DE_CLAUDE_CODE} caracteres): con tildes, lo que cabe en el tope ya no cabe "
+        "seguro en el corte, que es la razón que da docs/uso.md"
+    )
+
+    def escrita(n: int) -> str:
+        return f"{n:,}".replace(",", ".")
+
+    mayor, menor, parche = VERSION_DEL_CORTE_NUEVO.split(".")
+    anterior = f"{mayor}.{menor}.{int(parche) - 1}"
+    citas = {
+        "uso.md": [
+            f"desde la v{VERSION_DEL_CORTE_NUEVO} corta en {escrita(CORTE_DE_CLAUDE_CODE)} "
+            "caracteres",
+            f"y en {escrita(CORTE_DIFERIDO_DE_CLAUDE_CODE)} las que el modelo carga por búsqueda",
+            f"cabe bajo un corte de {escrita(TOPE_DEL_CLIENTE)} caracteres o más",
+        ],
+        "herramientas.md": [
+            f"Claude Code la cortaba en {escrita(TOPE_DEL_CLIENTE)} sin avisar hasta la "
+            f"v{anterior}",
+            f"Desde la v{VERSION_DEL_CORTE_NUEVO} corta más lejos",
+        ],
+        "roadmap.md": [f"donde Claude Code cortaba hasta la v{anterior}"],
+    }
+    for pagina, frases in citas.items():
+        texto = " ".join(_texto(RAIZ / "docs" / pagina).split())
+        for frase in frases:
+            assert frase in texto, (
+                f"docs/{pagina} no dice {frase!r}, que es lo que fijan las constantes del corte "
+                "en `server.py`"
             )
 
 
@@ -897,7 +953,7 @@ def test_el_catalogo_cabe_en_el_presupuesto_del_cliente():
 
 
 def test_ninguna_descripcion_de_herramienta_pasa_del_tope_del_cliente():
-    """Se trunca en 2 KB, sin aviso, y lo que se pierde es el final: los avisos van al final."""
+    """Un corte es sin aviso, y lo que se pierde es el final: los avisos van al final."""
     largas = {
         h["name"]: len(h["description"].encode())
         for h in _catalogo()
@@ -2590,7 +2646,7 @@ def test_el_esquema_dice_que_competencia_exige_que_acotacion(expuestas):
 
     for nombre in MODULOS:
         assert nombre in ACOTACION, f"la regla de acotación no nombra a {nombre!r}"
-    # Viajaba en la directiva, que no cabe en los 2.048 bytes que el cliente deja: se leía a
+    # Viajaba en la directiva, que no cabe en los 2.048 bytes del tope: se leía a
     # medias o no se leía. Va con las tres búsquedas que la obedecen, y en ninguna otra.
     for nombre_h in PAPELES_DE_LA_ACOTACION["acota"]:
         assert ACOTACION in (expuestas[nombre_h].description or ""), (

@@ -500,7 +500,7 @@ caía del otro lado eran tres reglas de las que evitan afirmar de más.
 | | medido antes | tope, y hoy cabe |
 |---|---|---|
 | `tools/list` | 104.475 caracteres | 60.000, presupuesto propio: el cliente no corta, difiere sobre el 10% de su ventana |
-| `instructions` | 3.770 bytes | 2.048 bytes, que es donde el cliente corta |
+| `instructions` | 3.770 bytes | 2.048 bytes, que es donde Claude Code cortaba hasta la v2.1.295 |
 | descripción mayor | 2.390 bytes | 2.048 bytes, el mismo corte |
 
 La columna de la derecha son los topes y no lo que pesa hoy, a propósito: lo de hoy cambia con

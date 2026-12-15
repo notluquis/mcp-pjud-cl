@@ -191,6 +191,10 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # `storage.googleapis.com` porque `proxy.golang.org` no sirve los zip de los módulos:
+      # redirige al bucket `proxy-golang-org-prod`, y sin ese host la publicación de 0.22.0
+      # falló al compilar. Abre cualquier bucket de GCS, pero el contenido igual tiene que
+      # cuadrar con `go.sum`, y este trabajo no corre la suite ni toca `pjud.cl`.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
@@ -201,6 +205,7 @@ jobs:
             proxy.golang.org:443
             registry.modelcontextprotocol.io:443
             release-assets.githubusercontent.com:443
+            storage.googleapis.com:443
             sum.golang.org:443
             token.actions.githubusercontent.com:443
 

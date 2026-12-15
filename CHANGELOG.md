@@ -16,6 +16,11 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Corregido
+
+- El trabajo que publica en el registro de MCP permite `storage.googleapis.com`, adonde
+  `proxy.golang.org` redirige los módulos.
+
 ## [0.22.0] - 2026-12-15
 
 ### Agregado

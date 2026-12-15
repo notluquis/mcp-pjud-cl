@@ -46,10 +46,7 @@
   "prompts_generated": true,
   "keywords": ["mcp", "chile", "judicial", "legaltech", "plazos", "receptor"],
   "license": "LicenseRef-PolyForm-Strict-1.0.0",
-  "privacy_policies": [
-    "https://mcp-pjud-cl.readthedocs.io/es/latest/cumplimiento.html",
-    "https://oficinajudicialvirtual.pjud.cl/home/condicionesdeuso.php"
-  ],
+  "privacy_policies": ["https://github.com/notluquis/mcp-pjud-cl/blob/stable/PRIVACIDAD.md"],
   "compatibility": {
     "platforms": ["darwin", "linux", "win32"],
     "runtimes": {

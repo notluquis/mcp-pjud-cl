@@ -6535,3 +6535,82 @@ def test_el_paquete_y_el_plugin_usan_el_icono_versionado():
     assert _manifiesto_mcpb()["icon"] == "icon.png"
     raiz_del_plugin = RAIZ / ".claude-plugin" / ".."
     assert (raiz_del_plugin / _plugin()["icon"]).resolve() == (RAIZ / "icon.png").resolve()
+
+
+def test_la_politica_de_privacidad_del_paquete_es_un_archivo_del_repositorio():
+    """`privacy_policies` apunta a GitHub en `stable`, que es lo que corre quien instala el
+    paquete: la rama principal puede traer cambios sin publicar, y `latest` de Read the Docs la
+    sigue. Una URL a un archivo que se renombró es una política que no existe."""
+    (url,) = _manifiesto_mcpb()["privacy_policies"]
+    prefijo = "https://github.com/notluquis/mcp-pjud-cl/blob/stable/"
+    assert url.startswith(prefijo), url
+    assert (RAIZ / url.removeprefix(prefijo)).is_file(), f"{url} no es un archivo del repositorio"
+    assert _plugin()["privacyPolicyUrl"] == url, "el plugin publica otra política de privacidad"
+
+
+#: Hosts que aparecen en `src/` y a los que el servidor NO se conecta, con la razón. Lo que no
+#: está acá ni es uno de los que el cliente consulta pone en rojo el guardia de abajo.
+_HOSTS_QUE_NO_SE_CONSULTAN = {
+    "www.pjud.cl": "sólo como `Referer` de la primera petición, que va a la OJV",
+    "mcp-pjud-cl.readthedocs.io": "`website_url` que el servidor anuncia; no se pide",
+    "www.w3.org": "espacio de nombres del SVG del icono",
+}
+
+
+def test_la_privacidad_nombra_exactamente_los_hosts_que_el_codigo_consulta():
+    """`PRIVACIDAD.md` afirma que el servidor no habla con nadie más que el Poder Judicial.
+
+    Se lee cada URL escrita en `src/`: un host nuevo, por ejemplo de telemetría, tiene que
+    estar entre los que se consultan (y entonces nombrarse en la política) o entre los que no,
+    con su razón.
+    """
+    from urllib.parse import urlparse
+
+    from mcp_pjud import client, juris
+
+    consultados = {urlparse(client.BASE).netloc, urlparse(juris.BASE).netloc}
+    en_el_codigo = {
+        h
+        for f in (RAIZ / "src" / "mcp_pjud").glob("*.py")
+        for h in re.findall(r"https?://([A-Za-z0-9.-]+)", _texto(f))
+    }
+    sin_razon = en_el_codigo - consultados - set(_HOSTS_QUE_NO_SE_CONSULTAN)
+    assert not sin_razon, f"hosts en src/ que la política de privacidad no cubre: {sin_razon}"
+    politica = _texto(RAIZ / "PRIVACIDAD.md")
+    # Los consultados, y el `Referer`, que viaja al Poder Judicial con la primera petición.
+    for host in sorted(consultados | {"www.pjud.cl"}):
+        assert f"`{host}`" in politica, f"PRIVACIDAD.md no nombra {host}"
+
+
+def test_el_servidor_no_escribe_en_disco():
+    """`PRIVACIDAD.md` y la regla 5 dicen que no se persiste nada. Se revisa el árbol sintáctico
+    de `src/` buscando las formas de escribir un archivo, abrir una base o registrar a disco."""
+    prohibidas = {
+        "open",
+        "write_text",
+        "write_bytes",
+        "mkdir",
+        "FileHandler",
+        "RotatingFileHandler",
+        "TimedRotatingFileHandler",
+        "NamedTemporaryFile",
+        "mkstemp",
+        "mkdtemp",
+        "TemporaryDirectory",
+        "connect",
+        "dump",
+    }
+    hallados = []
+    for archivo in sorted((RAIZ / "src" / "mcp_pjud").glob("*.py")):
+        for nodo in ast.walk(ast.parse(_texto(archivo))):
+            if isinstance(nodo, ast.Call):
+                f = nodo.func
+                nombre = f.id if isinstance(f, ast.Name) else getattr(f, "attr", "")
+                if nombre in prohibidas:
+                    hallados.append(f"{archivo.name}:{nodo.lineno} {nombre}")
+            elif isinstance(nodo, ast.Import | ast.ImportFrom):
+                modulos = [a.name for a in nodo.names] + [getattr(nodo, "module", "") or ""]
+                for m in modulos:
+                    if m.split(".")[0] in {"sqlite3", "shelve", "pickle", "tempfile", "dbm"}:
+                        hallados.append(f"{archivo.name}:{nodo.lineno} import {m}")
+    assert not hallados, f"el servidor escribiría en disco: {hallados}"

@@ -11,6 +11,7 @@
   "repository": "https://github.com/notluquis/mcp-pjud-cl",
   "license": "LicenseRef-PolyForm-Strict-1.0.0",
   "icon": "./icon.png",
+  "privacyPolicyUrl": "https://github.com/notluquis/mcp-pjud-cl/blob/stable/PRIVACIDAD.md",
   "keywords": ["mcp", "chile", "judicial", "legaltech", "plazos", "receptor"],
   "network": {
     "hosts": ["oficinajudicialvirtual.pjud.cl", "juris.pjud.cl"]

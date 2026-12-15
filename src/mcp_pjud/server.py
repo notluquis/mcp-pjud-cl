@@ -448,8 +448,6 @@ mcp = _ServidorQueCabe(
     subscriptions=False,
 )
 
-_CONTACTO = os.environ.get("MCP_PJUD_CONTACTO", "")
-
 #: Los correos de ejemplo que el propio proyecto publica para que alguien los reemplace. Los
 #: botones de un clic del README los dejan puestos tal cual, y la instalación funcionaba: el
 #: Poder Judicial recibía peticiones firmadas con un buzón que no es de nadie, o sea sin forma
@@ -478,7 +476,9 @@ def _contacto() -> str:
     con un contacto de ejemplo para listar sus herramientas, y el saludo MCP tampoco consulta
     nada. Lo que se impide es la PETICIÓN al Poder Judicial, no que el proceso exista.
     """
-    contacto = _CONTACTO.strip()
+    # Se lee en cada llamada y no al importar: así no depende del orden de importación, y
+    # un test fija el contacto con `monkeypatch.setenv` como lo fija quien instala.
+    contacto = os.environ.get("MCP_PJUD_CONTACTO", "").strip()
     if not contacto:
         raise ValueError(
             "Falta la variable de entorno MCP_PJUD_CONTACTO. El Poder Judicial debe "

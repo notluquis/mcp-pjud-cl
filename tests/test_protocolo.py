@@ -181,10 +181,9 @@ def _llamar(
     `Client(mcp)` es API pública del SDK y conecta el servidor en el mismo proceso, sin red y
     sin sockets.
     """
-    # El contacto se lee del entorno UNA vez, al importar `server`, y para cuando corre este
-    # test el módulo ya está importado por otros. `monkeypatch.setenv` no lo tocaría: hay que
-    # reemplazar el valor ya leído.
-    monkeypatch.setattr(servidor, "_CONTACTO", "test@example.cl")
+    # `_contacto()` lee el entorno en cada llamada, así que basta con fijarlo como lo fija
+    # quien instala.
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "test@example.cl")
     # El mismo idioma que usa el resto de la suite para no dormir de verdad. Anular `_esperar`
     # con una subclase sacaría el balde de fichas del camino ejercitado, y el ritmo es la
     # cláusula CUARTA implementada en código: conviene que siga corriendo aunque no se mida acá.
@@ -901,7 +900,7 @@ def _documento(
 def _con_doble(
     monkeypatch: pytest.MonkeyPatch, responder: Callable[[httpx.Request], httpx.Response]
 ) -> None:
-    monkeypatch.setattr(servidor, "_CONTACTO", "test@example.cl")
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "test@example.cl")
     monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
 
     def fabricar(contacto: str) -> PjudClient:
@@ -1489,7 +1488,7 @@ def test_cual_llega_hasta_el_buscador_por_el_protocolo(monkeypatch: pytest.Monke
 
     from mcp_pjud import juris as juris_modulo
 
-    monkeypatch.setattr(servidor, "_CONTACTO", "test@example.cl")
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "test@example.cl")
     monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
 
     crudo = _json.loads((FIXTURES / "juris_cita_unica.json").read_text(encoding="utf-8"))
@@ -2335,7 +2334,7 @@ def test_un_contacto_que_no_es_de_nadie_no_llega_al_poder_judicial(monkeypatch, 
     cada petición salía firmada con un buzón que no es de nadie. Lo que se mide es que no se
     llegue a construir el cliente HTTP, o sea que no salga ninguna petición.
     """
-    monkeypatch.setattr(servidor, "_CONTACTO", contacto)
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", contacto)
     construidos: list[str] = []
     monkeypatch.setattr(servidor, "PjudClient", lambda c: construidos.append(c))
 
@@ -2352,5 +2351,5 @@ def test_un_contacto_que_no_es_de_nadie_no_llega_al_poder_judicial(monkeypatch, 
 
 
 def test_un_contacto_real_pasa_sin_los_espacios_de_alrededor(monkeypatch):
-    monkeypatch.setattr(servidor, "_CONTACTO", "  abogada@estudio-real.cl\n")
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "  abogada@estudio-real.cl\n")
     assert servidor._contacto() == "abogada@estudio-real.cl"

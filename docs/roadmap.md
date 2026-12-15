@@ -775,6 +775,22 @@ contra el código que la usa, no por el número.
 seguridad publicados. La jerarquía de excepciones de `httpx2` se comparó entre versiones: la
 detención total ante un rechazo se comporta igual.
 
+### 0.22: lo que encontró una sesión de uso real, y tres formas nuevas de instalar — hecho
+
+**Un reporte de uso real con la 0.21 encontró cuatro cosas.** Una herramienta entera se caía en
+clientes que validan `format`, porque la hora se anunciaba con un formato que exige zona horaria
+y la plataforma no la publica. Un abogado llegaba dos veces en `litigantes` porque el cuaderno
+principal pega el poder al nombre y el de apremio no: el poder ahora viaja en su propio campo.
+La enumeración de sentencias dice cómo alcanzar las que no caben. Y las sentencias de
+apelaciones que llegaron sin texto siguen **sin medir**: el error ahora nombra los campos que sí
+llegaron, para que el próximo caso diga la causa.
+
+**Instalar sin escribir configuración.** Un paquete MCPB para Claude Desktop, un plugin de
+Claude Code y la publicación en el registro de MCP, los tres pidiendo el correo de contacto como
+dato obligatorio. Como los botones de un clic dejaban el correo de ejemplo puesto, el servidor
+ahora se niega a consultar con él. `PRIVACIDAD.md` dice qué pasa por el servidor y qué no se
+guarda, con guardias que comparan esa prosa contra el código.
+
 ## Lo que queda de este servidor
 
 (sin-version-asignada)=

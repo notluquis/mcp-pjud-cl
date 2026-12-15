@@ -16,6 +16,8 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+## [0.22.0] - 2026-12-15
+
 ### Agregado
 
 - Cada versión adjunta un paquete MCPB (`.mcpb`) que Claude Desktop instala al abrirlo y que
@@ -815,7 +817,8 @@ receptor con la fecha de diligencia correcta.
 - Las causas reservadas no aparecen en la consulta pública.
 - Sin paginación: se procesa el primer resultado de la búsqueda.
 
-[No publicado]: https://github.com/notluquis/mcp-pjud-cl/compare/v0.21.0...HEAD
+[No publicado]: https://github.com/notluquis/mcp-pjud-cl/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/notluquis/mcp-pjud-cl/releases/tag/v0.22.0
 [0.21.0]: https://github.com/notluquis/mcp-pjud-cl/releases/tag/v0.21.0
 [0.20.1]: https://github.com/notluquis/mcp-pjud-cl/releases/tag/v0.20.1
 [0.20.0]: https://github.com/notluquis/mcp-pjud-cl/releases/tag/v0.20.0

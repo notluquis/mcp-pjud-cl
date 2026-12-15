@@ -22,6 +22,7 @@ import contextlib
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tomllib
@@ -6296,3 +6297,457 @@ def test_la_pagina_de_financiamiento_enlaza_la_cuenta_que_declara_funding():
     assert enlazadas == {cuentas[0]}, (
         f"financiamiento.md enlaza {sorted(enlazadas)} y FUNDING.yml declara {cuentas[0]}"
     )
+
+
+#: Lo que alguien copia para instalar: la prosa, los bloques que `cog` genera, el contacto con
+#: que la documentación importa el servidor y los manifiestos de distribución. `src/` queda
+#: fuera porque nadie pega desde ahí, y porque ahí vive la constante que esto compara.
+def _lo_que_se_copia_para_instalar() -> list[Path]:
+    return sorted(
+        {
+            *PROSA,
+            *(RAIZ / "docs").glob("*.py"),
+            *RAIZ.glob("*.json"),
+            *(RAIZ / ".claude-plugin").glob("*.json"),
+            *(RAIZ / "plugin" / ".claude-plugin").glob("*.json"),
+        }
+    )
+
+
+_CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", re.IGNORECASE)
+
+
+def _correos_publicados(texto: str) -> set[str]:
+    """Los correos de un texto, también los que van codificados dentro de un botón.
+
+    El botón de VS Code lleva la configuración en la URL con `%40` en vez de `@`, y el de Cursor
+    la lleva en base64: ninguno de los dos se ve buscando el correo en el texto tal cual, y son
+    justo los que instalan con el ejemplo puesto sin que nadie lo edite.
+    """
+    claro = urllib.parse.unquote(texto)
+    trozos = [claro]
+    for codificado in re.findall(r"config=([A-Za-z0-9+/=]+)", claro):
+        # Sólo lo que decodifica a JSON es configuración: el `config=` de VS Code ya viene en
+        # claro y su base64 "decodificado" es basura que no se lee.
+        with contextlib.suppress(ValueError):
+            trozos.append(json.dumps(json.loads(base64.b64decode(codificado))))
+    return {c.casefold() for t in trozos for c in _CORREO.findall(t)}
+
+
+def test_todo_correo_de_ejemplo_publicado_es_uno_que_el_servidor_rechaza():
+    """Un ejemplo nuevo en la documentación tiene que llegar también a la constante.
+
+    Si no, quien lo copie sin editarlo instala un servidor que funciona y que firma cada
+    petición al Poder Judicial con un buzón que no es de nadie, que es lo que la constante
+    existe para impedir.
+    """
+    from mcp_pjud.server import CONTACTOS_DE_EJEMPLO
+
+    vistos: dict[str, set[str]] = {}
+    for archivo in _lo_que_se_copia_para_instalar():
+        for correo in _correos_publicados(_texto(archivo)):
+            vistos.setdefault(correo, set()).add(str(archivo.relative_to(RAIZ)))
+    # Sin esto, un glob que no encuentra nada deja el guardia verde por vacío.
+    assert vistos, "no se encontró ningún correo en lo publicado: el guardia no está mirando"
+    sueltos = {c: sorted(d) for c, d in vistos.items() if c not in CONTACTOS_DE_EJEMPLO}
+    assert not sueltos, (
+        f"correos publicados que el servidor aceptaría como contacto: {sueltos}. Si son "
+        "ejemplos, van en `CONTACTOS_DE_EJEMPLO` de `server.py`."
+    )
+
+
+def test_el_guardia_de_correos_lee_los_que_van_dentro_de_los_botones():
+    """El botón de Cursor es el único lugar donde el correo no se ve, y por eso se mide aparte."""
+    readme = _texto(RAIZ / "README.md")
+    cursor = re.search(r"cursor\.com/[^)]*config=([A-Za-z0-9+/=%]+)", readme)
+    assert cursor, "el README ya no trae el botón de Cursor y este guardia mira lo que no existe"
+    configuracion = base64.b64decode(urllib.parse.unquote(cursor.group(1))).decode()
+    correo = json.loads(configuracion)["env"]["MCP_PJUD_CONTACTO"]
+    # Sobre el botón solo y no sobre el README entero: el mismo correo está escrito en claro
+    # más abajo, y con el README completo esto pasaba aunque el base64 no se leyera.
+    assert correo.casefold() in _correos_publicados(cursor.group(0)), (
+        "el guardia de correos no lee el que va en base64 dentro del botón de Cursor"
+    )
+
+
+def _bloques():
+    """`docs/_bloques.py` cargado por ruta: `docs/` no es un paquete, igual que en el guardia
+    del alias."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_bloques", RAIZ / "docs" / "_bloques.py")
+    assert spec is not None
+    assert spec.loader is not None
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _manifiesto_mcpb() -> dict:
+    return json.loads(_texto(RAIZ / "manifest.json"))
+
+
+def test_el_paquete_mcpb_declara_lo_mismo_que_el_paquete_python():
+    """`manifest.json` repite a mano lo que ya dice `pyproject.toml`, y se publica con cada
+    versión: si quedara atrás, Claude Desktop mostraría una versión que no es la que instala."""
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    manifiesto = _manifiesto_mcpb()
+
+    assert manifiesto["version"] == proyecto["version"], (
+        f"manifest.json dice {manifiesto['version']} y el paquete es {proyecto['version']}"
+    )
+    assert manifiesto["description"] == proyecto["description"]
+    assert manifiesto["license"] == proyecto["license"]
+    assert manifiesto["keywords"] == proyecto["keywords"]
+    assert manifiesto["author"]["name"] == proyecto["authors"][0]["name"]
+    # El anfitrión elige el Python con esto. Más laxo que `requires-python` instalaría uno con
+    # que el paquete no arranca; más estricto rechazaría máquinas donde sí funciona.
+    assert manifiesto["compatibility"]["runtimes"]["python"] == proyecto["requires-python"]
+    assert manifiesto["name"] == _bloques().ALIAS, (
+        "el paquete MCPB registra el servidor con otro nombre que el resto de las guías"
+    )
+
+
+def test_el_paquete_mcpb_corre_el_ejecutable_sin_las_dependencias_de_desarrollo():
+    """`uv run` instala por defecto el grupo `dev`: sin `--no-dev`, cada instalación de Claude
+    Desktop bajaba pytest, mutmut y ruff para un servidor que no los usa."""
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    servidor = _manifiesto_mcpb()["server"]
+    assert servidor["type"] == "uv"
+    argumentos = servidor["mcp_config"]["args"]
+    assert servidor["mcp_config"]["command"] == "uv"
+    assert argumentos[0] == "run"
+    assert "--no-dev" in argumentos
+    assert argumentos[-1] in proyecto["scripts"], (
+        f"el paquete corre {argumentos[-1]!r} y el ejecutable declarado es otro"
+    )
+    # Un anfitrión que ejecute el archivo directo, sin `mcp_config`, lo corre como script
+    # suelto, y ahí un import relativo revienta antes de arrancar. Medido con `server.py`.
+    entrada = RAIZ / servidor["entry_point"]
+    assert entrada.is_file()
+    assert not re.search(r"^from \.", _texto(entrada), re.MULTILINE), (
+        f"{servidor['entry_point']} usa imports relativos y no arranca como archivo suelto"
+    )
+
+
+def test_el_paquete_mcpb_pide_el_contacto_y_lo_entrega_al_servidor():
+    """Sin `required`, Claude Desktop instala sin preguntar y el servidor arranca sin contacto."""
+    manifiesto = _manifiesto_mcpb()
+    opcion = manifiesto["user_config"]["contacto"]
+    assert opcion["required"] is True
+    assert opcion["type"] == "string"
+    assert manifiesto["server"]["mcp_config"]["env"] == {
+        "MCP_PJUD_CONTACTO": "${user_config.contacto}"
+    }
+
+
+def test_el_paquete_mcpb_nombra_exactamente_las_herramientas_que_el_servidor_anuncia():
+    """El manifiesto declara las herramientas a mano y el servidor las anuncia al arrancar.
+
+    Se compara contra el catálogo que viaja por el protocolo, en las dos direcciones: una
+    herramienta nueva que no llega al manifiesto no se ve al instalar, y una que se quitó
+    sigue prometida. Sólo nombres: una descripción ahí sería una segunda copia que envejece.
+    """
+    declaradas = [h["name"] for h in _manifiesto_mcpb()["tools"]]
+    anunciadas = [h["name"] for h in _catalogo()]
+    assert len(declaradas) == len(set(declaradas)), "manifest.json repite una herramienta"
+    assert set(declaradas) == set(anunciadas), (
+        f"sobran en manifest.json: {sorted(set(declaradas) - set(anunciadas))}; "
+        f"faltan: {sorted(set(anunciadas) - set(declaradas))}"
+    )
+    assert all(set(h) == {"name"} for h in _manifiesto_mcpb()["tools"])
+
+
+def test_el_paquete_mcpb_lleva_lo_que_hace_falta_para_construirlo():
+    """El anfitrión construye el paquete en la máquina de quien instala, con hatchling.
+
+    Si `pyproject.toml` nombra un archivo que el `.mcpb` no lleva, la instalación falla allá y
+    no acá. Se lee la lista del workflow, que es lo que de verdad se empaqueta.
+    """
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    flujo = _texto(RAIZ / ".github" / "workflows" / "publicar.yml")
+    empaquetado = re.search(r"git archive HEAD ([^\\\n]+)", flujo)
+    assert empaquetado, "publicar.yml ya no arma el paquete MCPB desde `git archive`"
+    archivos = empaquetado.group(1).split()
+    necesarios = {
+        "manifest.json",
+        _manifiesto_mcpb()["icon"],
+        "pyproject.toml",
+        "uv.lock",
+        proyecto["readme"],
+        *proyecto["license-files"],
+        _manifiesto_mcpb()["server"]["entry_point"].split("/")[0],
+    }
+    assert necesarios <= set(archivos), f"falta empaquetar {sorted(necesarios - set(archivos))}"
+    assert ".python-version" not in archivos
+
+
+#: En un subdirectorio y no en la raíz: con `source: "./"` el repositorio entero era el plugin,
+#: y Claude Code avisaba que el `CLAUDE.md` de la raíz no se carga como contexto.
+_RAIZ_DEL_PLUGIN = RAIZ / "plugin"
+
+
+def _plugin() -> dict:
+    return json.loads(_texto(_RAIZ_DEL_PLUGIN / ".claude-plugin" / "plugin.json"))
+
+
+def test_el_plugin_instala_lo_mismo_que_las_guias():
+    """El plugin de Claude Code es una séptima forma de registrar el servidor.
+
+    Si instalara desde otro origen o con otro alias, quien lo tenga además configurado a mano
+    vería dos servidores que hacen lo mismo y no sabría cuál responde.
+    """
+    bloques = _bloques()
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    plugin = _plugin()
+    assert set(plugin["mcpServers"]) == {bloques.ALIAS}
+    servidor = plugin["mcpServers"][bloques.ALIAS]
+    assert servidor["command"] == "uvx"
+    assert servidor["args"] == ["--from", bloques.ORIGEN, bloques.COMANDO]
+    assert servidor["env"] == {"MCP_PJUD_CONTACTO": "${user_config.contacto}"}
+    assert plugin["userConfig"]["contacto"]["required"] is True
+    # Fija la versión que ve quien instala: sin esto, Claude Code la deriva del commit y cada
+    # cambio en la rama principal se ofrece como actualización de algo que no se publicó.
+    assert plugin["version"] == proyecto["version"], (
+        f"el plugin declara {plugin['version']} y el paquete es {proyecto['version']}"
+    )
+    assert plugin["description"] == proyecto["description"]
+    assert plugin["license"] == proyecto["license"]
+
+
+def test_el_plugin_declara_los_hosts_que_el_cliente_consulta():
+    """`network.hosts` no permite ni bloquea nada: lo muestra al instalar. Un host de más o de
+    menos es una afirmación falsa sobre a quién consulta el servidor."""
+    from urllib.parse import urlparse
+
+    from mcp_pjud import client, juris
+
+    esperados = {urlparse(client.BASE).hostname, urlparse(juris.BASE).hostname}
+    assert set(_plugin()["network"]["hosts"]) == esperados
+
+
+def test_el_mercado_ofrece_el_plugin_de_este_mismo_repositorio():
+    mercado = json.loads(_texto(RAIZ / ".claude-plugin" / "marketplace.json"))
+    plugin = _plugin()
+    (entrada,) = mercado["plugins"]
+    # Las guías escriben los dos comandos a mano, y el segundo lleva los dos nombres.
+    repositorio = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]["urls"]["Repositorio"]
+    dueno_y_nombre = urllib.parse.urlparse(repositorio).path.strip("/")
+    for guia in ("README.md", "docs/instalacion.md"):
+        texto = _texto(RAIZ / guia)
+        assert f"/plugin marketplace add {dueno_y_nombre}" in texto, guia
+        assert f"/plugin install {entrada['name']}@{mercado['name']}" in texto, guia
+    assert entrada["name"] == plugin["name"]
+    assert (RAIZ / entrada["source"]).resolve() == _RAIZ_DEL_PLUGIN.resolve()
+    # Una versión en la entrada sería una segunda copia, y al instalar gana la de plugin.json.
+    assert "version" not in entrada
+    # Claude Code rechaza los nombres que pasan por suyos.
+    for nombre in (mercado["name"], plugin["name"]):
+        assert not nombre.startswith(("claude-", "anthropic-", "cc-plugin-")), nombre
+
+
+def _servidor_del_registro() -> dict:
+    return json.loads(_texto(RAIZ / "server.json"))
+
+
+def test_el_registro_publica_la_version_y_el_paquete_de_esta_version():
+    """`server.json` nombra el `.mcpb` por su URL de descarga, que lleva la versión dos veces.
+
+    El registro revisa que esa URL responda, así que una versión vieja ahí hace fallar la
+    publicación después de creada la versión, o peor, anuncia como nueva la anterior.
+    """
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    version = proyecto["version"]
+    registro = _servidor_del_registro()
+    (paquete,) = registro["packages"]
+
+    repositorio = proyecto["urls"]["Repositorio"]
+    dueno, nombre = urllib.parse.urlparse(repositorio).path.strip("/").split("/")
+    archivo = f"{_manifiesto_mcpb()['name']}-{version}.mcpb"
+
+    assert registro["version"] == version
+    assert paquete["version"] == version
+    assert registro["name"] == f"io.github.{dueno}/{nombre}"
+    assert paquete["registryType"] == "mcpb"
+    assert paquete["identifier"] == f"{repositorio}/releases/download/v{version}/{archivo}"
+    # El nombre del archivo lo decide el workflow dos veces: al empaquetar y al descargarlo
+    # para sacar la suma. Si cambia en uno, la URL apunta a nada o la suma es de otro archivo.
+    flujo = _texto(RAIZ / ".github" / "workflows" / "publicar.yml")
+    assert flujo.count(f'{_manifiesto_mcpb()["name"]}-$VERSION.mcpb"') == 2, (
+        "publicar.yml nombra el `.mcpb` distinto al empaquetarlo y al descargarlo"
+    )
+    # La suma la agrega el workflow con el archivo ya publicado: una escrita acá sería la de
+    # otro zip, porque `pack` no es reproducible, y el cliente rechazaría la descarga.
+    assert "fileSha256" not in paquete
+
+
+def test_el_registro_exige_el_contacto():
+    (paquete,) = _servidor_del_registro()["packages"]
+    (variable,) = paquete["environmentVariables"]
+    assert variable["name"] == "MCP_PJUD_CONTACTO"
+    assert variable["isRequired"] is True
+
+
+def test_la_descripcion_del_registro_es_la_del_paquete_acortada():
+    """El esquema del registro corta la descripción en 100 caracteres y la del paquete tiene
+    más. Se deriva en vez de escribirse aparte, para que no diga otra cosa."""
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    corta = proyecto["description"].removeprefix("Servidor MCP ")
+    corta = corta[0].upper() + corta[1:]
+    descripcion = _servidor_del_registro()["description"]
+    assert descripcion == corta
+    assert len(descripcion) <= 100
+    assert _servidor_del_registro()["title"] == mcp.title == _manifiesto_mcpb()["display_name"]
+
+
+def _bloques_png(png: bytes) -> list[tuple[bytes, bytes]]:
+    """Los bloques de un PNG como (tipo, datos), leídos con la biblioteca estándar."""
+    assert png[:8] == b"\x89PNG\r\n\x1a\n", "no es un PNG"
+    bloques, i = [], 8
+    while i < len(png):
+        (largo,) = struct.unpack(">I", png[i : i + 4])
+        bloques.append((png[i + 4 : i + 8], png[i + 8 : i + 8 + largo]))
+        i += 12 + largo
+    return bloques
+
+
+def test_el_icono_png_sale_del_svg_que_el_servidor_anuncia():
+    """El paquete MCPB y el plugin piden PNG, y el servidor anuncia un SVG: son dos copias.
+
+    Rasterizar acá exigiría `rsvg-convert`, que no es dependencia ni está en CI. Por eso el
+    PNG lleva la suma del SVG del que salió, y lo que se compara es esa suma contra la fuente:
+    cambiar el trazo sin regenerar pone esto en rojo, y el mensaje dice cómo arreglarlo.
+    """
+    import hashlib
+
+    from mcp_pjud.server import _ICONO_SVG
+
+    png = (_RAIZ_DEL_PLUGIN / "icon.png").read_bytes()
+    bloques = _bloques_png(png)
+    ancho, alto = struct.unpack(">II", dict(bloques)[b"IHDR"][:8])
+    # 512 es lo que recomienda el manifiesto MCPB y cae dentro de lo que pide el directorio
+    # de plugins (cuadrado, de 512 a 2048).
+    assert (ancho, alto) == (512, 512)
+    textos = dict(d.split(b"\0", 1) for t, d in bloques if t == b"tEXt")
+    origen = textos.get(b"mcp-pjud:svg-sha256", b"").decode()
+    assert origen == hashlib.sha256(_ICONO_SVG.encode()).hexdigest(), (
+        "icon.png no salió del `_ICONO_SVG` actual. Regenerar: "
+        "uv run python scripts/generar_icono.py"
+    )
+
+
+def test_el_paquete_y_el_plugin_usan_el_icono_versionado():
+    """Un solo PNG para los dos. Vive dentro del plugin porque las rutas del plugin no pueden
+    salir de su raíz, y el paquete MCPB lo nombra con su ruta desde la raíz del repositorio."""
+    icono = (_RAIZ_DEL_PLUGIN / "icon.png").resolve()
+    assert (RAIZ / _manifiesto_mcpb()["icon"]).resolve() == icono
+    assert (_RAIZ_DEL_PLUGIN / _plugin()["icon"]).resolve() == icono
+
+
+def test_la_politica_de_privacidad_del_paquete_es_un_archivo_del_repositorio():
+    """`privacy_policies` apunta a GitHub en `stable`, que es lo que corre quien instala el
+    paquete: la rama principal puede traer cambios sin publicar, y `latest` de Read the Docs la
+    sigue. Una URL a un archivo que se renombró es una política que no existe."""
+    (url,) = _manifiesto_mcpb()["privacy_policies"]
+    prefijo = "https://github.com/notluquis/mcp-pjud-cl/blob/stable/"
+    assert url.startswith(prefijo), url
+    assert (RAIZ / url.removeprefix(prefijo)).is_file(), f"{url} no es un archivo del repositorio"
+    assert _plugin()["privacyPolicyUrl"] == url, "el plugin publica otra política de privacidad"
+
+
+#: Hosts que aparecen en `src/` y a los que el servidor NO se conecta, con la razón. Lo que no
+#: está acá ni es uno de los que el cliente consulta pone en rojo el guardia de abajo.
+_HOSTS_QUE_NO_SE_CONSULTAN = {
+    "www.pjud.cl": "sólo como `Referer` de la primera petición, que va a la OJV",
+    "mcp-pjud-cl.readthedocs.io": "`website_url` que el servidor anuncia; no se pide",
+    "www.w3.org": "espacio de nombres del SVG del icono",
+    "code.claude.com": "cita de la documentación de Anthropic en un comentario",
+}
+
+
+def test_la_privacidad_nombra_exactamente_los_hosts_que_el_codigo_consulta():
+    """`PRIVACIDAD.md` afirma que el servidor no habla con nadie más que el Poder Judicial.
+
+    Se lee cada URL escrita en `src/`: un host nuevo, por ejemplo de telemetría, tiene que
+    estar entre los que se consultan (y entonces nombrarse en la política) o entre los que no,
+    con su razón.
+    """
+    from urllib.parse import urlparse
+
+    from mcp_pjud import client, juris
+
+    consultados = {urlparse(client.BASE).netloc, urlparse(juris.BASE).netloc}
+    en_el_codigo = {
+        h
+        for f in (RAIZ / "src" / "mcp_pjud").glob("*.py")
+        for h in re.findall(r"https?://([A-Za-z0-9.-]+)", _texto(f))
+    }
+    sin_razon = en_el_codigo - consultados - set(_HOSTS_QUE_NO_SE_CONSULTAN)
+    assert not sin_razon, f"hosts en src/ que la política de privacidad no cubre: {sin_razon}"
+    politica = _texto(RAIZ / "PRIVACIDAD.md")
+    # Los consultados, y el `Referer`, que viaja al Poder Judicial con la primera petición.
+    for host in sorted(consultados | {"www.pjud.cl"}):
+        assert f"`{host}`" in politica, f"PRIVACIDAD.md no nombra {host}"
+
+
+def test_el_servidor_no_escribe_en_disco():
+    """`PRIVACIDAD.md` y la regla 5 dicen que no se persiste nada. Se revisa el árbol sintáctico
+    de `src/` buscando las formas de escribir un archivo, abrir una base o registrar a disco."""
+    prohibidas = {
+        "open",
+        "write_text",
+        "write_bytes",
+        "mkdir",
+        "FileHandler",
+        "RotatingFileHandler",
+        "TimedRotatingFileHandler",
+        "NamedTemporaryFile",
+        "mkstemp",
+        "mkdtemp",
+        "TemporaryDirectory",
+        "connect",
+        "dump",
+    }
+    hallados = []
+    for archivo in sorted((RAIZ / "src" / "mcp_pjud").glob("*.py")):
+        for nodo in ast.walk(ast.parse(_texto(archivo))):
+            if isinstance(nodo, ast.Call):
+                f = nodo.func
+                nombre = f.id if isinstance(f, ast.Name) else getattr(f, "attr", "")
+                if nombre in prohibidas:
+                    hallados.append(f"{archivo.name}:{nodo.lineno} {nombre}")
+            elif isinstance(nodo, ast.Import | ast.ImportFrom):
+                modulos = [a.name for a in nodo.names] + [getattr(nodo, "module", "") or ""]
+                for m in modulos:
+                    if m.split(".")[0] in {"sqlite3", "shelve", "pickle", "tempfile", "dbm"}:
+                        hallados.append(f"{archivo.name}:{nodo.lineno} import {m}")
+    assert not hallados, f"el servidor escribiría en disco: {hallados}"
+
+
+def test_dependabot_sigue_las_herramientas_con_que_se_publica():
+    """`@anthropic-ai/mcpb` y `mcp-publisher` estaban fijadas a mano en el workflow, donde
+    Dependabot no mira. Ahora cada una vive en un directorio con su lockfile, y esto exige que
+    el workflow las use desde ahí y que Dependabot tenga una entrada para cada directorio."""
+    herramientas = RAIZ / ".github" / "herramientas"
+    flujo = _texto(RAIZ / ".github" / "workflows" / "publicar.yml")
+    seguidas = {
+        (e["package-ecosystem"], e["directory"])
+        for e in yaml.safe_load(_texto(RAIZ / ".github" / "dependabot.yml"))["updates"]
+    }
+
+    paquete = json.loads(_texto(herramientas / "mcpb" / "package.json"))
+    assert "@anthropic-ai/mcpb" in paquete["devDependencies"]
+    assert (herramientas / "mcpb" / "package-lock.json").is_file()
+    assert "npm ci --ignore-scripts --prefix .github/herramientas/mcpb" in flujo
+    assert ("npm", "/.github/herramientas/mcpb") in seguidas
+
+    modulo = _texto(herramientas / "mcp-publisher" / "go.mod")
+    assert "tool github.com/modelcontextprotocol/registry/cmd/publisher" in modulo
+    assert (herramientas / "mcp-publisher" / "go.sum").is_file()
+    assert "go-version-file: .github/herramientas/mcp-publisher/go.mod" in flujo
+    assert ("gomod", "/.github/herramientas/mcp-publisher") in seguidas
+
+    # Lo que había antes: una versión escrita en el workflow, que nadie actualiza.
+    assert "npx" not in flujo
+    assert not re.search(r"@anthropic-ai/mcpb@\d", flujo)
+    assert "releases/download/$MCP_PUBLISHER_VERSION" not in flujo

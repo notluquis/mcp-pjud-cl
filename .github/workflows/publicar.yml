@@ -31,6 +31,7 @@ jobs:
             objects.githubusercontent.com:443
             pypi.org:443
             raw.githubusercontent.com:443
+            registry.npmjs.org:443
             release-assets.githubusercontent.com:443
             releases.astral.sh:443
             uploads.github.com:443
@@ -59,6 +60,36 @@ jobs:
       - run: uv run pytest -q
 
       - run: uv build
+
+      # El paquete MCPB es lo que Claude Desktop instala con un doble clic. Con `server.type`
+      # en `uv` no lleva dependencias adentro: el anfitrión las instala desde `uv.lock`.
+      #
+      # Se arma desde `git archive` y no desde el directorio de trabajo porque `pack` comprime
+      # la carpeta entera, y a esta altura ahí están `.git`, `.venv`, `dist/` y el inventario.
+      # README.md y LICENSE.md van porque `pyproject.toml` los nombra: sin ellos el paquete no
+      # se construye en la máquina de quien lo instala. `.python-version` queda fuera porque
+      # fija la versión con que se desarrolla, no la que necesita quien lo usa.
+      #
+      # La CLI oficial corre con el Node que ya trae el runner. La versión y las sumas de ella y
+      # de cada dependencia vienen del `package-lock.json` de `.github/herramientas/mcpb/`, que
+      # Dependabot actualiza; `npm ci` falla si algo no coincide. Sin scripts de instalación.
+      # Valida el manifiesto antes de empaquetar.
+      - name: Instalar la CLI de MCPB
+        run: npm ci --ignore-scripts --prefix .github/herramientas/mcpb
+
+      - name: Armar el paquete MCPB
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$(jq -r .version manifest.json)" != "$VERSION" ]; then
+            echo "manifest.json no declara la versión $VERSION." >&2
+            exit 1
+          fi
+          mkdir -p mcpb/contenido
+          git archive HEAD manifest.json plugin/icon.png pyproject.toml uv.lock README.md LICENSE.md src \
+            | tar -x -C mcpb/contenido
+          .github/herramientas/mcpb/node_modules/.bin/mcpb pack mcpb/contenido \
+            "mcpb/mcp-pjud-cl-$VERSION.mcpb"
 
       # El inventario sale de la API de GitHub, que ya lo genera desde el grafo de
       # dependencias. Evita agregar una acción de terceros para algo que ya existe.
@@ -113,6 +144,9 @@ jobs:
 
       # `gh release` viene en el runner. Una acción de terceros para esto sería
       # superficie de cadena de suministro sin ganancia.
+      #
+      # Todo lo que la versión publica va en esta misma llamada: las versiones del repositorio
+      # son inmutables, así que un archivo que no sube acá no se puede agregar después.
       - name: Crear la versión
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,7 +154,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             --title "$GITHUB_REF_NAME" \
             --notes-file notas.md \
-            dist/* sbom.spdx.json
+            dist/* sbom.spdx.json mcpb/*.mcpb
 
       # `stable` es lo que la documentación recomienda instalar: apunta siempre a la última
       # versión publicada. Sin ella, la instalación por defecto seguía la rama principal, o sea
@@ -141,3 +175,84 @@ jobs:
               -f sha="$GITHUB_SHA" \
             || gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f ref="refs/heads/stable" -f sha="$GITHUB_SHA"
+
+  # El registro de MCP (registry.modelcontextprotocol.io) es un trabajo aparte para que
+  # `id-token: write` no llegue al que corre la suite y crea la versión: los permisos se
+  # declaran por trabajo, y éste es el único que necesita identificarse ante un tercero.
+  #
+  # Va DESPUÉS de crear la versión porque el registro revisa que el `.mcpb` que `server.json`
+  # nombra exista y se pueda descargar. Si este trabajo falla, la versión ya está publicada y
+  # `stable` ya se movió: lo único que falta es el aviso en el registro, que se puede repetir.
+  registrar:
+    needs: publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            objects.githubusercontent.com:443
+            proxy.golang.org:443
+            registry.modelcontextprotocol.io:443
+            release-assets.githubusercontent.com:443
+            sum.golang.org:443
+            token.actions.githubusercontent.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `mcp-publisher` se compila desde su código, en la versión que fija el `go.mod` de
+      # `.github/herramientas/mcp-publisher/` con la directiva `tool`. Dependabot sigue ese
+      # archivo, y `go.sum` tiene la suma de cada módulo: si una no coincide, no compila.
+      # Sin caché, por lo mismo que `setup-uv`: lo que publica no sale de un estado guardado.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .github/herramientas/mcp-publisher/go.mod
+          cache: false
+
+      # `go build` y no `go tool`: así el binario declara su versión, que viaja en el
+      # User-Agent de cada petición al registro. Sin esto se presenta como `dev`.
+      - name: Compilar mcp-publisher
+        working-directory: .github/herramientas/mcp-publisher
+        run: |
+          set -euo pipefail
+          VERSION_PUB="$(go list -m -f '{{.Version}}' github.com/modelcontextprotocol/registry)"
+          go build -trimpath -ldflags "-X main.Version=$VERSION_PUB" \
+            -o "$RUNNER_TEMP/mcp-publisher" github.com/modelcontextprotocol/registry/cmd/publisher
+          "$RUNNER_TEMP/mcp-publisher" --version
+
+      # La suma sale del archivo que quedó publicado y no del que se armó en el otro trabajo:
+      # el cliente la compara con lo que descarga, y `pack` no es reproducible (cada zip lleva
+      # la hora en que se armó). Se agrega acá y no en el repositorio por lo mismo.
+      - name: Completar server.json con el paquete publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          ARCHIVO="mcp-pjud-cl-$VERSION.mcpb"
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ARCHIVO"
+          if [ "$(jq -r '.version' server.json)" != "$VERSION" ] \
+            || [ "$(jq -r '.packages[0].identifier' server.json)" != "$URL" ]; then
+            echo "server.json no declara la versión $VERSION ni su paquete $URL." >&2
+            exit 1
+          fi
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$ARCHIVO" --dir "$RUNNER_TEMP"
+          SUMA="$(sha256sum "$RUNNER_TEMP/$ARCHIVO" | cut -d ' ' -f 1)"
+          jq --arg suma "$SUMA" '.packages[0].fileSha256 = $suma' server.json \
+            > "$RUNNER_TEMP/server.json"
+          mv "$RUNNER_TEMP/server.json" server.json
+
+      - name: Publicar en el registro de MCP
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

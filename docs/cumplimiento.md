@@ -163,7 +163,9 @@ Los datos que devuelve esta herramienta (nombres, RUT, roles, actuaciones) son *
 personales de terceros**. Que provengan de una fuente pública no los saca del ámbito de la ley.
 
 **El software no persiste nada**: consulta y devuelve. Esa decisión es de diseño y es la razón
-por la que el uso base no genera obligaciones de tratamiento.
+por la que el uso base no genera obligaciones de tratamiento. Qué datos pasan por el servidor,
+a quién llegan y qué queda en la bitácora está en
+[`PRIVACIDAD.md`](https://github.com/notluquis/mcp-pjud-cl/blob/stable/PRIVACIDAD.md).
 
 **Si tú decides almacenar los resultados**, el responsable del tratamiento pasas a ser tú, con
 todo lo que implica:

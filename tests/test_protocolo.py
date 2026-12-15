@@ -181,10 +181,9 @@ def _llamar(
     `Client(mcp)` es API pública del SDK y conecta el servidor en el mismo proceso, sin red y
     sin sockets.
     """
-    # El contacto se lee del entorno UNA vez, al importar `server`, y para cuando corre este
-    # test el módulo ya está importado por otros. `monkeypatch.setenv` no lo tocaría: hay que
-    # reemplazar el valor ya leído.
-    monkeypatch.setattr(servidor, "_CONTACTO", "test@example.cl")
+    # `_contacto()` lee el entorno en cada llamada, así que basta con fijarlo como lo fija
+    # quien instala.
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "test@example.cl")
     # El mismo idioma que usa el resto de la suite para no dormir de verdad. Anular `_esperar`
     # con una subclase sacaría el balde de fichas del camino ejercitado, y el ritmo es la
     # cláusula CUARTA implementada en código: conviene que siga corriendo aunque no se mida acá.
@@ -901,7 +900,7 @@ def _documento(
 def _con_doble(
     monkeypatch: pytest.MonkeyPatch, responder: Callable[[httpx.Request], httpx.Response]
 ) -> None:
-    monkeypatch.setattr(servidor, "_CONTACTO", "test@example.cl")
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "test@example.cl")
     monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
 
     def fabricar(contacto: str) -> PjudClient:
@@ -1489,7 +1488,7 @@ def test_cual_llega_hasta_el_buscador_por_el_protocolo(monkeypatch: pytest.Monke
 
     from mcp_pjud import juris as juris_modulo
 
-    monkeypatch.setattr(servidor, "_CONTACTO", "test@example.cl")
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "test@example.cl")
     monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
 
     crudo = _json.loads((FIXTURES / "juris_cita_unica.json").read_text(encoding="utf-8"))
@@ -2317,3 +2316,44 @@ def test_las_plantillas_nombran_lo_que_el_codigo_acepta() -> None:
     assert f"Sólo {con_numero} la trae con número" in rendidas["verificar-cita"], (
         f"verificar-cita no dice que sólo {con_numero} trae `ocultas` con número"
     )
+
+
+@pytest.mark.parametrize(
+    "contacto",
+    [
+        *sorted(servidor.CONTACTOS_DE_EJEMPLO),
+        # Como lo deja alguien que lo copió con el mouse o lo escribió con mayúscula.
+        " Tu@Correo.cl\n",
+        # Lo que entrega un cliente que no sustituye la configuración del usuario.
+        "${user_config.contacto}",
+        # Y la forma que se confunde con ésa (la clave del objeto es `userConfig`), por si algún
+        # cliente la escribe así y tampoco la sustituye.
+        "${userConfig.contacto}",
+    ],
+)
+def test_un_contacto_que_no_es_de_nadie_no_llega_al_poder_judicial(monkeypatch, contacto):
+    """Los botones de un clic del README instalan con el correo de ejemplo puesto.
+
+    Antes eso funcionaba: el servidor sólo exigía que la variable no estuviera vacía, así que
+    cada petición salía firmada con un buzón que no es de nadie. Lo que se mide es que no se
+    llegue a construir el cliente HTTP, o sea que no salga ninguna petición.
+    """
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", contacto)
+    construidos: list[str] = []
+    monkeypatch.setattr(servidor, "PjudClient", lambda c: construidos.append(c))
+
+    async def llamar() -> CallToolResult:
+        async with Client(servidor.mcp) as cliente:
+            return await cliente.call_tool(HERRAMIENTA, ARGUMENTOS)
+
+    resultado = asyncio.run(llamar())
+    assert resultado.is_error
+    texto = " ".join(b.text for b in resultado.content if isinstance(b, TextContent))
+    assert "MCP_PJUD_CONTACTO" in texto
+    assert "identificar y contactar" in texto, "el fallo tiene que decir por qué se exige"
+    assert not construidos, f"se armó un cliente con {contacto!r} y la petición habría salido"
+
+
+def test_un_contacto_real_pasa_sin_los_espacios_de_alrededor(monkeypatch):
+    monkeypatch.setenv("MCP_PJUD_CONTACTO", "  abogada@estudio-real.cl\n")
+    assert servidor._contacto() == "abogada@estudio-real.cl"

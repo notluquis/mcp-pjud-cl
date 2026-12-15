@@ -1,0 +1,15 @@
+{
+  "name": "mcp-pjud-cl",
+  "description": "Consulta pública de causas del Poder Judicial de Chile, de solo lectura. Proyecto independiente, sin relación con el Poder Judicial.",
+  "owner": {
+    "name": "Lucas Pulgar Escobar",
+    "url": "https://github.com/notluquis"
+  },
+  "plugins": [
+    {
+      "name": "mcp-pjud-cl",
+      "source": "./plugin",
+      "category": "legal"
+    }
+  ]
+}

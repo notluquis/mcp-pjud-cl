@@ -1,0 +1,8 @@
+{
+  "name": "herramientas-mcpb",
+  "private": true,
+  "description": "La CLI oficial de MCP Bundles, fijada con lockfile para que Dependabot la siga.",
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2"
+  }
+}

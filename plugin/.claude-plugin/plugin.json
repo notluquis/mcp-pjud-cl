@@ -1,0 +1,36 @@
+{
+  "name": "mcp-pjud-cl",
+  "displayName": "Consulta de causas del Poder Judicial de Chile",
+  "version": "0.21.0",
+  "description": "Servidor MCP no oficial de solo lectura para la consulta pública de causas del Poder Judicial de Chile.",
+  "author": {
+    "name": "Lucas Pulgar Escobar",
+    "url": "https://github.com/notluquis"
+  },
+  "homepage": "https://mcp-pjud-cl.readthedocs.io",
+  "repository": "https://github.com/notluquis/mcp-pjud-cl",
+  "license": "LicenseRef-PolyForm-Strict-1.0.0",
+  "icon": "./icon.png",
+  "privacyPolicyUrl": "https://github.com/notluquis/mcp-pjud-cl/blob/stable/PRIVACIDAD.md",
+  "keywords": ["mcp", "chile", "judicial", "legaltech", "plazos", "receptor"],
+  "network": {
+    "hosts": ["oficinajudicialvirtual.pjud.cl", "juris.pjud.cl"]
+  },
+  "mcpServers": {
+    "mcp-pjud-cl": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/notluquis/mcp-pjud-cl@stable", "mcp-pjud"],
+      "env": {
+        "MCP_PJUD_CONTACTO": "${user_config.contacto}"
+      }
+    }
+  },
+  "userConfig": {
+    "contacto": {
+      "type": "string",
+      "title": "Correo de contacto",
+      "description": "Un correo tuyo al que se pueda escribir. Viaja en el User-Agent de cada petición para que el Poder Judicial pueda identificar y contactar a quien consulta. Sin él, o con un correo de ejemplo, el servidor no consulta.",
+      "required": true
+    }
+  }
+}

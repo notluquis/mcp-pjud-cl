@@ -1078,7 +1078,7 @@ sentencia no exista.
 | `PlataformaRechaza` | La plataforma rechazó la consulta por sus propias reglas | El mensaje es el suyo, textual. Corregir los parámetros |
 | `ValueError` sobre campos | Faltan campos que la plataforma exige | Se detecta antes de consultar, sin gastar una petición |
 | `EstructuraInesperada` | El HTML no tiene la forma esperada, o un 404 en una ruta construida | La plataforma cambió, o una caída transitoria del host: si otras consultas al mismo host fallan, reintentar; si sólo ésta, reportar |
-| `ValueError` | Competencia o buscador no verificado, o falta `MCP_PJUD_CONTACTO` | Corregir la llamada o la configuración |
+| `ValueError` | Competencia o buscador no verificado, o `MCP_PJUD_CONTACTO` falta o es un correo de ejemplo | Corregir la llamada o la configuración |
 | `CausaNoEncontrada` | La búsqueda no dio con la causa que se pidió | Revisar rol, año, competencia y el código del tribunal o la corte. **No** es que la causa no tenga actuaciones: para eso la lista vacía |
 | `ResultadosTruncados` | La búsqueda excedió el tope de páginas | Hay más resultados de los que caben. Acotar la búsqueda o subir `paginas`, nunca informar que no se encontró nada |
 | `PjudNoRespondio` | La petición salió y no volvió en el tiempo de espera | La plataforma puede estar lenta. Se puede reintentar más tarde, respetando el intervalo. **No** es que la causa no exista |

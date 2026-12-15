@@ -36,9 +36,30 @@ forma de omitirlo.
 
 ### Según tu cliente
 
+:::{warning} Una sola vía de instalación por máquina
+Instala por **un** canal. El paquete de Claude Desktop, el plugin de Claude Code y una
+configuración a mano son cada uno un proceso aparte, con su propio control de ritmo: dos
+juntos consultan al doble del ritmo que el servidor garantiza, y
+[`ACCEPTABLE_USE.md`](https://github.com/notluquis/mcp-pjud-cl/blob/main/ACCEPTABLE_USE.md)
+prohíbe correr instancias en paralelo. Eso vale también dentro de un mismo cliente: si
+instalas el plugin, quita antes lo que hayas agregado con `claude mcp add`.
+:::
+
 ::::{tab-set}
 
 :::{tab-item} Claude Code
+Como plugin, desde el mercado de este mismo repositorio:
+
+```text
+/plugin marketplace add notluquis/mcp-pjud-cl
+/plugin install mcp-pjud-cl@mcp-pjud-cl
+```
+
+Al activarlo, Claude Code pide el correo de contacto y lo entrega al servidor. Instala desde
+`@stable`, igual que el resto de esta guía.
+
+O a mano, sin plugin:
+
 ```bash
 claude mcp add mcp-pjud-cl -e MCP_PJUD_CONTACTO=informatica@estudio.cl \
   -- uvx --from git+https://github.com/notluquis/mcp-pjud-cl@stable mcp-pjud
@@ -46,7 +67,14 @@ claude mcp add mcp-pjud-cl -e MCP_PJUD_CONTACTO=informatica@estudio.cl \
 :::
 
 :::{tab-item} Claude Desktop
-En `claude_desktop_config.json`:
+Con el paquete MCPB: descarga el archivo `.mcpb` de la
+[última versión publicada](https://github.com/notluquis/mcp-pjud-cl/releases/latest) y ábrelo
+con Claude Desktop. Pide el correo de contacto al instalar, e instala Python y las
+dependencias por su cuenta con uv. A diferencia de `@stable`, el paquete queda en la versión
+que descargaste: para actualizar, se instala el de la versión nueva.
+
+Las versiones publicadas antes de que existiera el paquete no lo traen. Para esas, o si
+prefieres configurarlo a mano, en `claude_desktop_config.json`:
 
 <!-- [[[cog
 import sys; sys.path.insert(0, 'docs')
@@ -133,8 +161,13 @@ env = { MCP_PJUD_CONTACTO = "informatica@estudio.cl" }
 
 ::::
 
+En Codex, el plugin de Claude Code no sirve para esto: su documentación dice leer el mercado
+de `.claude-plugin/`, pero no menciona cómo pedir el correo de contacto, y sin él el servidor
+no consulta. Usa `codex mcp add` como arriba.
+
 El [README](https://github.com/notluquis/mcp-pjud-cl) trae además botones de instalación
-de un clic para Cursor y VS Code. Dejan el correo como marcador y hay que editarlo.
+de un clic para Cursor y VS Code. Dejan el correo como marcador y hay que editarlo: el servidor
+rechaza los correos de ejemplo de esta guía y del README, porque no son de nadie.
 
 El transporte es stdio. No abre puertos ni escucha en la red.
 

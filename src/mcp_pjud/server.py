@@ -464,16 +464,59 @@ mcp = _ServidorQueCabe(
     subscriptions=False,
 )
 
-_CONTACTO = os.environ.get("MCP_PJUD_CONTACTO", "")
+#: Los correos de ejemplo que el propio proyecto publica para que alguien los reemplace. Los
+#: botones de un clic del README los dejan puestos tal cual, y la instalación funcionaba: el
+#: Poder Judicial recibía peticiones firmadas con un buzón que no es de nadie, o sea sin forma
+#: de identificar ni contactar a quien consulta, que es justo lo que exige la regla.
+#:
+#: Es la fuente única: `tests/test_documentacion.py` junta cada correo escrito en lo que se
+#: publica (incluido el que va codificado dentro de los botones) y exige que esté acá. Un
+#: ejemplo nuevo en la documentación sin agregarlo pone la suite en rojo.
+#:
+#: `test@example.cl` queda fuera a propósito: lo usan los tests y ninguna página lo ofrece para
+#: pegar, así que nadie llega a él copiando. Agregarlo no protegería a nadie y obligaría a la
+#: suite a fingir un contacto distinto del que de verdad no sirve.
+CONTACTOS_DE_EJEMPLO = frozenset(
+    {
+        "tu@correo.cl",
+        "informatica@estudio.cl",
+        "documentacion@ejemplo.cl",
+    }
+)
 
 
 def _contacto() -> str:
-    if not _CONTACTO:
+    """El contacto que viaja en el User-Agent, o un fallo que dice qué corregir.
+
+    Se revisa al llamar una herramienta y no al importar: `docs/conf.py` importa el servidor
+    con un contacto de ejemplo para listar sus herramientas, y el saludo MCP tampoco consulta
+    nada. Lo que se impide es la PETICIÓN al Poder Judicial, no que el proceso exista.
+    """
+    # Se lee en cada llamada y no al importar: así no depende del orden de importación, y
+    # un test fija el contacto con `monkeypatch.setenv` como lo fija quien instala.
+    contacto = os.environ.get("MCP_PJUD_CONTACTO", "").strip()
+    if not contacto:
         raise ValueError(
             "Falta la variable de entorno MCP_PJUD_CONTACTO. El Poder Judicial debe "
             "poder identificar y contactar a quien consulta; sin eso el servidor no opera."
         )
-    return _CONTACTO
+    if contacto.casefold() in CONTACTOS_DE_EJEMPLO:
+        raise ValueError(
+            f"MCP_PJUD_CONTACTO tiene el correo de ejemplo de la documentación ({contacto}). "
+            "Reemplázalo por un correo tuyo al que se pueda escribir: el Poder Judicial debe "
+            "poder identificar y contactar a quien consulta, y un ejemplo no es de nadie."
+        )
+    # Un cliente que no sustituye la configuración del usuario (lo que el manifiesto del
+    # paquete o del plugin declara como `${user_config.contacto}`) entrega la plantilla tal
+    # cual. No está vacía ni es un ejemplo, así que sin esto viajaría al Poder Judicial como
+    # si fuera un contacto.
+    if "${" in contacto:
+        raise ValueError(
+            f"MCP_PJUD_CONTACTO llegó sin completar ({contacto}): el cliente no reemplazó la "
+            "plantilla por el correo que configuraste. Configúralo a mano en la variable de "
+            "entorno; el Poder Judicial debe poder identificar y contactar a quien consulta."
+        )
+    return contacto
 
 
 #: Por dónde sale el fallo de un aviso de progreso. Cuelga del logger de ESTE paquete, nunca

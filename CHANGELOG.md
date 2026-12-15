@@ -16,6 +16,11 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Agregado
+
+- La primera respuesta de cada sesión, y una de cada 25 después, termina con un aviso que pide
+  un aporte voluntario. `MCP_PJUD_YA_APORTE=1` lo apaga.
+
 ### Corregido
 
 - El trabajo que publica en el registro de MCP permite `storage.googleapis.com`, adonde

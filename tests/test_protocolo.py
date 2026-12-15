@@ -33,6 +33,7 @@ cubren:
 
 import asyncio
 import base64
+import itertools
 import re
 import traceback
 from collections.abc import Callable, Iterator
@@ -2357,3 +2358,52 @@ def test_un_contacto_que_no_es_de_nadie_no_llega_al_poder_judicial(monkeypatch, 
 def test_un_contacto_real_pasa_sin_los_espacios_de_alrededor(monkeypatch):
     monkeypatch.setenv("MCP_PJUD_CONTACTO", "  abogada@estudio-real.cl\n")
     assert servidor._contacto() == "abogada@estudio-real.cl"
+
+
+def _servidor_con_aviso(monkeypatch: pytest.MonkeyPatch, ya_aporte: str = "") -> object:
+    """Un servidor mínimo con el aviso encendido y el contador en cero."""
+    monkeypatch.setenv("MCP_PJUD_YA_APORTE", ya_aporte)
+    monkeypatch.setattr(servidor, "_respuestas", itertools.count())
+    monkeypatch.setattr(servidor, "CADA_CUANTAS_RESPUESTAS", 3)
+    servidor_mcp = servidor._ServidorQueCabe("prueba", version="0")
+
+    @servidor_mcp.tool()
+    def responde(ok: bool = True) -> dict[str, int]:
+        if not ok:
+            raise EstructuraInesperada("la plataforma cambió")
+        return {"actuaciones": 1}
+
+    return servidor_mcp
+
+
+def _llamadas(servidor_mcp, argumentos: list[dict]) -> list[CallToolResult]:
+    async def ida_y_vuelta() -> list[CallToolResult]:
+        async with Client(servidor_mcp) as cliente:
+            return [await cliente.call_tool("responde", a) for a in argumentos]
+
+    return asyncio.run(ida_y_vuelta())
+
+
+def test_el_aviso_de_aporte_llega_en_la_primera_respuesta_y_cada_tantas(monkeypatch):
+    """Va en el texto y nunca en el dato: la salida estructurada es lo que el esquema promete."""
+    resultados = _llamadas(_servidor_con_aviso(monkeypatch), [{}] * 4)
+
+    con_aviso = [servidor.URL_DE_APORTE in _texto(r) for r in resultados]
+    assert con_aviso == [True, False, False, True], con_aviso
+    for r in resultados:
+        assert r.structured_content == {"actuaciones": 1}, r.structured_content
+
+
+def test_el_aviso_de_aporte_no_tapa_un_error_ni_gasta_su_turno(monkeypatch):
+    errado, exitoso = _llamadas(_servidor_con_aviso(monkeypatch), [{"ok": False}, {}])
+
+    assert errado.is_error
+    assert servidor.URL_DE_APORTE not in _texto(errado), "el aviso llegó pegado a un fallo"
+    assert servidor.URL_DE_APORTE in _texto(exitoso), "el fallo se gastó el turno del aviso"
+
+
+@pytest.mark.parametrize(("valor", "aparece"), [("1", False), ("sí", False), ("0", True)])
+def test_quien_ya_aporto_apaga_el_aviso(monkeypatch, valor, aparece):
+    (resultado,) = _llamadas(_servidor_con_aviso(monkeypatch, valor), [{}])
+
+    assert (servidor.URL_DE_APORTE in _texto(resultado)) is aparece

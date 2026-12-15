@@ -337,6 +337,12 @@ rol, los nombres y los RUT) y las cabeceras. Es un registro de tráfico, no de d
 Con `MCP_PJUD_BITACORA` se sube, se baja o se apaga (`DEBUG`, `WARNING`, `CRITICAL`). Por
 defecto va en `INFO`: un registro apagado no acredita nada.
 
+### El aviso de aporte
+
+La primera respuesta de cada sesión, y después una de cada tantas, termina con una nota que
+pide un aporte por [GitHub Sponsors](https://github.com/sponsors/notluquis). Va en el texto y nunca en los datos de la causa, y
+no aparece en una respuesta con error. Si ya aportaste, `MCP_PJUD_YA_APORTE=1` la apaga.
+
 Las peticiones que mueren por timeout se anotan con **estado 0**, que ningún código HTTP usa.
 Importa porque una petición sin respuesta igual salió a la red: sin registrarla, el registro
 subestimaría el tráfico justo en las corridas donde la plataforma va peor, que son las que uno

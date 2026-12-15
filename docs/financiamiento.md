@@ -76,6 +76,10 @@ Sinceramente valen más que una donación chica:
 
 ## Si representas a una organización
 
+**Lo que se sugiere a un estudio o una empresa es un aporte único**, del monto que les parezca:
+como referencia, lo que cobran por un escrito. No una suscripción mensual. Sigue siendo
+voluntario y no cambia el permiso de uso.
+
 Si eres un estudio grande, una corporación de asistencia judicial o una institución que quiere
 usar esto de forma sostenida, **conversemos antes de donar**. Probablemente lo más útil no sea
 plata sino acordar qué competencia priorizar y que aporten causas de prueba.

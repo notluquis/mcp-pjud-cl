@@ -22,6 +22,10 @@ body:
         para saber quién usa esto y para qué, no para cobrar. Responder este formulario suele
         tomar dos minutos.
 
+        Si eres un estudio o una empresa, considera un **aporte único** por
+        [GitHub Sponsors](https://github.com/sponsors/notluquis), de lo que quieran. Es voluntario y no cambia la
+        respuesta a esta solicitud.
+
   - type: dropdown
     id: quien
     attributes:

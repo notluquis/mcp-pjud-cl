@@ -2326,6 +2326,9 @@ def test_las_plantillas_nombran_lo_que_el_codigo_acepta() -> None:
         " Tu@Correo.cl\n",
         # Lo que entrega un cliente que no sustituye la configuración del usuario.
         "${user_config.contacto}",
+        # Y la forma que se confunde con ésa (la clave del objeto es `userConfig`), por si algún
+        # cliente la escribe así y tampoco la sustituye.
+        "${userConfig.contacto}",
     ],
 )
 def test_un_contacto_que_no_es_de_nadie_no_llega_al_poder_judicial(monkeypatch, contacto):

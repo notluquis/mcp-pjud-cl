@@ -3133,6 +3133,14 @@ def test_una_respuesta_que_no_es_una_lista_levanta(monkeypatch):
         c.listar_tribunales("civil", 46)
 
 
+def test_una_lista_que_no_es_de_objetos_levanta(monkeypatch):
+    """Una lista de cadenas pasa el chequeo de lista y revienta después en `f.get`, con un
+    `AttributeError` que no dice que la plataforma cambió."""
+    c, _ = _cliente_de_combos(monkeypatch, ["COD_CORTE", "GLS_CORTE"])
+    with pytest.raises(EstructuraInesperada, match="elementos str en vez de objetos"):
+        c.listar_cortes()
+
+
 def test_un_listado_de_tribunales_vacio_levanta_en_vez_de_publicarse(monkeypatch):
     """Toda corte tiene tribunales debajo. La lista vacía se leería como que esa corte no tiene
     ninguno, y quien la reciba concluiría que el tribunal que busca no existe.

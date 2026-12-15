@@ -111,10 +111,12 @@ corrida que dé mucho menos es sospechosa del corredor antes que del código.
 - `mutmut` corre cada mutante en un hijo por `fork()`, y `httpx.Client()` pregunta por el proxy
   del sistema, que en macOS entra a CoreFoundation. CoreFoundation después de un fork revienta:
   el 24 de agosto de 2026 eso convirtió 2.071 mutantes en `💥`, o sea la mitad de aquella
-  medición era del corredor. `tests/conftest.py` pone una variable `*_proxy` para que
-  `getproxies()` responda
-  desde el entorno y no le pregunte al sistema. Si vuelven los `💥` en masa, mirar ahí antes
-  que al código.
+  medición era del corredor. Desde la 3.9, `mutmut` consulta el proxy una vez en el proceso
+  padre y se lo hereda a los hijos (`_pin_macos_proxy_settings`), y por eso el proyecto exige
+  `mutmut>=3.9`. La variable `*_proxy` de `tests/conftest.py` se queda por otra razón: apunta
+  al puerto de descarte, así que un test que intente salir a la red falla en vez de consultar
+  al Poder Judicial. Si vuelven los `💥` en masa, mirar la versión de `mutmut` antes que al
+  código.
 
 De los mutantes vivos, la mayoría son literales de mensaje que mutmut pasa a mayúsculas o
 envuelve en marcadores: no cambian comportamiento y no vale la pena perseguirlos. Lo que sí

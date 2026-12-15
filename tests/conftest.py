@@ -13,15 +13,15 @@ import pytest
 
 from mcp_pjud import client
 
-# `httpx.Client()` pregunta por el proxy del sistema, y en macOS eso entra a CoreFoundation.
-# `mutmut` corre cada mutante en un proceso hijo por `fork()`, y CoreFoundation después de un
-# fork en un proceso con hilos revienta: el 24 de agosto de 2026 eso convirtió 2.071
-# mutantes en `💥`, o sea la mitad de la medición era del corredor y no del código.
+# Ningún test sale a la red, y esto lo hace cumplir: con una variable `*_proxy` apuntando al
+# puerto de descarte de TCP, un test que lo intentara fallaría acá en vez de consultar de
+# verdad al Poder Judicial.
 #
-# Con cualquier variable `*_proxy` puesta, `urllib.request.getproxies()` responde desde el
-# entorno y no llega a preguntarle al sistema. El puerto es el descarte de TCP: ningún test
-# sale a la red, así que esto es inerte, y si alguno lo intentara fallaría acá en vez de
-# consultar de verdad al Poder Judicial.
+# Nació por otra razón, que `mutmut` resolvió por su cuenta desde la 3.9: `httpx.Client()`
+# pregunta por el proxy del sistema, en macOS eso entra a CoreFoundation, y CoreFoundation
+# revienta en los hijos que `mutmut` crea por `fork()`. El 24 de agosto de 2026 eso convirtió
+# 2.071 mutantes en `💥`. Con la variable puesta, `getproxies()` responde desde el entorno, y
+# eso sigue cubriendo a quien corra una versión anterior.
 os.environ.setdefault("http_proxy", "http://127.0.0.1:9")
 os.environ.setdefault("https_proxy", "http://127.0.0.1:9")
 

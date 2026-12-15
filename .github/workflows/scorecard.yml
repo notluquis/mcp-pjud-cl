@@ -42,6 +42,6 @@ jobs:
       # Aunque la publicación falle, el SARIF ya está escrito y code scanning lo recibe: un
       # rechazo de la API pública no tiene por qué dejar la pestaña de seguridad sin datos.
       - if: ${{ always() && hashFiles('scorecard.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: scorecard.sarif

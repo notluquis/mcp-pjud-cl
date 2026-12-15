@@ -18,8 +18,8 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ### Corregido
 
-- La publicación en el registro de MCP falló en 0.22.0: el cortafuegos del trabajo bloqueaba el
-  host al que `proxy.golang.org` redirige las descargas.
+- El trabajo que publica en el registro de MCP permite `storage.googleapis.com`, adonde
+  `proxy.golang.org` redirige los módulos. 0.22.0 no quedó en el registro.
 
 ## [0.22.0] - 2026-12-15
 

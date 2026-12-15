@@ -6417,6 +6417,13 @@ def test_el_mercado_ofrece_el_plugin_de_este_mismo_repositorio():
     mercado = json.loads(_texto(RAIZ / ".claude-plugin" / "marketplace.json"))
     plugin = _plugin()
     (entrada,) = mercado["plugins"]
+    # Las guías escriben los dos comandos a mano, y el segundo lleva los dos nombres.
+    repositorio = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]["urls"]["Repositorio"]
+    dueno_y_nombre = urllib.parse.urlparse(repositorio).path.strip("/")
+    for guia in ("README.md", "docs/instalacion.md"):
+        texto = _texto(RAIZ / guia)
+        assert f"/plugin marketplace add {dueno_y_nombre}" in texto, guia
+        assert f"/plugin install {entrada['name']}@{mercado['name']}" in texto, guia
     assert entrada["name"] == plugin["name"]
     assert entrada["source"] == "./"
     # Una versión en la entrada sería una segunda copia, y al instalar gana la de plugin.json.

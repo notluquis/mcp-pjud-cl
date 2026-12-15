@@ -16,6 +16,14 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Agregado
+
+- Cada versión adjunta un paquete MCPB (`.mcpb`) que Claude Desktop instala al abrirlo y que
+  pide el correo de contacto.
+- Plugin de Claude Code con su mercado en este repositorio:
+  `/plugin marketplace add notluquis/mcp-pjud-cl`.
+- Cada versión se publica en el registro de MCP como `io.github.notluquis/mcp-pjud-cl`.
+
 ### Cambiado
 
 - El servidor se niega a consultar si `MCP_PJUD_CONTACTO` trae uno de los correos de ejemplo

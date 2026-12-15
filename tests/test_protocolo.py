@@ -522,6 +522,29 @@ def test_el_detalle_dice_lo_mismo_aunque_ya_no_anuncie_esquema(
     )
 
 
+def test_el_poder_del_abogado_llega_al_texto_que_lee_el_modelo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """El poder salió del nombre: tiene que seguir viajando, ahora en su propio campo.
+
+    El detalle no anuncia esquema, así que lo único que el modelo ve es el texto. Si el campo
+    nuevo no saliera ahí, separar el poder del nombre lo habría borrado de la respuesta.
+    """
+    principal = (FIXTURES / "c1156_principal.html").read_text(encoding="utf-8")
+    resultado = _llamar(
+        monkeypatch,
+        LISTADO,
+        herramienta="obtener_detalle_causa",
+        argumentos=ARGUMENTOS_DEL_DETALLE,
+        detalle=principal,
+        segundo_detalle=(FIXTURES / "c1156_apremio.html").read_text(encoding="utf-8"),
+    )
+    assert not resultado.is_error, _texto(resultado)
+    texto = _texto(resultado)
+    assert '"poder": "Poder Amplio con Limitaciones"' in texto, texto[:2000]
+    assert "CINCO (Poder" not in texto
+
+
 #: Un listado que declara más resultados de los que caben en una página, con el bloque de
 #: navegación REAL de una página intermedia, que es el que ofrece la siguiente.
 #:

@@ -1077,18 +1077,21 @@ def test_sin_el_campo_de_texto_el_error_nombra_los_que_si_llegaron(monkeypatch):
     """Que el texto falte y que llegue con otro nombre son dos diagnósticos distintos.
 
     Reporte de uso real del 23 de noviembre de 2026: 3 de 3 en apelaciones sin texto, y el
-    mensaje no permitía separar las dos. Nombra los campos, nunca su contenido.
+    mensaje no permitía separar las dos. Nombra todos los campos con valor, aunque no digan
+    `texto`, y nunca su contenido.
     """
     monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
     d = json.loads(_con_texto(""))
-    d["response"]["docs"][0]["texto_sentencia_nuevo"] = "CONTENIDO QUE NO VIAJA"
+    d["response"]["docs"][0]["contenido_nuevo_s"] = "CONTENIDO QUE NO VIAJA"
     c = _con_respuesta(json.dumps(d))
-    with pytest.raises(EstructuraInesperada, match="texto_sentencia_nuevo") as caida:
+    with pytest.raises(EstructuraInesperada, match="contenido_nuevo_s") as caida:
         c.texto(rol=34546, anio=2025)
     assert "CONTENIDO QUE NO VIAJA" not in str(caida.value)
 
-    c = _con_respuesta(_con_texto("", anon=""))
-    with pytest.raises(EstructuraInesperada, match="Campos de texto que sí trae: ninguno"):
+    assert "no trae bloque `highlighting`" in str(caida.value)
+    d["highlighting"] = {}
+    c = _con_respuesta(json.dumps(d))
+    with pytest.raises(EstructuraInesperada, match="La respuesta trae bloque `highlighting`"):
         c.texto(rol=34546, anio=2025)
 
 

@@ -1208,16 +1208,19 @@ class JurisClient(Transporte):
         clave = campos["texto_anonimizado"] if anon else campos["texto"]
         texto = str(crudo.get(clave, "") or "")
         if not texto:
-            # Qué campos de texto SÍ llegaron, sólo sus nombres. Sin esto el mensaje no separa
-            # "la plataforma dejó de publicar el texto" de "lo publica con otro nombre", y el
-            # reporte de uso real del 23 de noviembre de 2026 (3 de 3 en apelaciones) no pudo
-            # decir cuál de las dos era.
-            otros = sorted(k for k, v in crudo.items() if "texto" in k and v)
+            # Qué campos SÍ llegaron, sólo sus nombres y nunca su valor. Sin esto el mensaje no
+            # separa "la plataforma dejó de publicar el texto" de "lo publica con otro nombre"
+            # o "lo movió a `highlighting`", y el reporte de uso real del 23 de noviembre de
+            # 2026 (3 de 3 en apelaciones) no pudo decir cuál era. Todos y no sólo los que
+            # dicen `texto`: un nombre nuevo no tiene por qué conservar la raíz.
+            traidos = sorted(k for k, v in crudo.items() if v not in (None, "", [], {}))
+            resaltado = "highlighting" in json.loads(self._ultima_respuesta or "{}")
             raise EstructuraInesperada(
                 f"La sentencia {rol}-{anio} llegó sin el campo {clave!r}, que es donde el "
                 "buscador publica su texto. Devolver una cadena vacía se leería como una "
-                "sentencia sin contenido. Campos de texto que sí trae: "
-                f"{', '.join(otros) or 'ninguno'}."
+                "sentencia sin contenido. Campos con valor que sí trae: "
+                f"{', '.join(traidos) or 'ninguno'}. La respuesta "
+                f"{'trae' if resaltado else 'no trae'} bloque `highlighting`."
             )
         return TextoSentencia(
             rol=s.rol,

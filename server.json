@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.notluquis/mcp-pjud-cl",
+  "title": "Consulta de causas del Poder Judicial de Chile",
+  "description": "No oficial de solo lectura para la consulta pública de causas del Poder Judicial de Chile.",
+  "version": "0.21.0",
+  "websiteUrl": "https://mcp-pjud-cl.readthedocs.io",
+  "repository": {
+    "url": "https://github.com/notluquis/mcp-pjud-cl",
+    "source": "github",
+    "id": "1336487857"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/notluquis/mcp-pjud-cl/releases/download/v0.21.0/mcp-pjud-cl-0.21.0.mcpb",
+      "version": "0.21.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MCP_PJUD_CONTACTO",
+          "description": "Un correo tuyo al que se pueda escribir. Viaja en el User-Agent de cada petición para que el Poder Judicial pueda identificar y contactar a quien consulta.",
+          "format": "string",
+          "isRequired": true,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

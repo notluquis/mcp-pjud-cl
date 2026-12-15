@@ -171,3 +171,77 @@ jobs:
               -f sha="$GITHUB_SHA" \
             || gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
               -f ref="refs/heads/stable" -f sha="$GITHUB_SHA"
+
+  # El registro de MCP (registry.modelcontextprotocol.io) es un trabajo aparte para que
+  # `id-token: write` no llegue al que corre la suite y crea la versión: los permisos se
+  # declaran por trabajo, y éste es el único que necesita identificarse ante un tercero.
+  #
+  # Va DESPUÉS de crear la versión porque el registro revisa que el `.mcpb` que `server.json`
+  # nombra exista y se pueda descargar. Si este trabajo falla, la versión ya está publicada y
+  # `stable` ya se movió: lo único que falta es el aviso en el registro, que se puede repetir.
+  registrar:
+    needs: publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Versión y suma fijas, y no `releases/latest`: lo que se ejecuta con un token de
+      # publicación tiene que ser exactamente lo que se revisó. La suma es la que publica el
+      # propio proyecto en `registry_1.8.33_checksums.txt`.
+      MCP_PUBLISHER_VERSION: v1.8.33
+      MCP_PUBLISHER_SHA256: 826bc9bcb14468966d32860c3009b1f47457ada2a07315d33e7a48efebb423d2
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            objects.githubusercontent.com:443
+            registry.modelcontextprotocol.io:443
+            release-assets.githubusercontent.com:443
+            token.actions.githubusercontent.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Descargar mcp-publisher
+        run: |
+          set -euo pipefail
+          archivo=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archivo" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/$archivo"
+          echo "$MCP_PUBLISHER_SHA256  $RUNNER_TEMP/$archivo" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" mcp-publisher
+
+      # La suma sale del archivo que quedó publicado y no del que se armó en el otro trabajo:
+      # el cliente la compara con lo que descarga, y `pack` no es reproducible (cada zip lleva
+      # la hora en que se armó). Se agrega acá y no en el repositorio por lo mismo.
+      - name: Completar server.json con el paquete publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          ARCHIVO="mcp-pjud-cl-$VERSION.mcpb"
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ARCHIVO"
+          if [ "$(jq -r '.version' server.json)" != "$VERSION" ] \
+            || [ "$(jq -r '.packages[0].identifier' server.json)" != "$URL" ]; then
+            echo "server.json no declara la versión $VERSION ni su paquete $URL." >&2
+            exit 1
+          fi
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$ARCHIVO" --dir "$RUNNER_TEMP"
+          SUMA="$(sha256sum "$RUNNER_TEMP/$ARCHIVO" | cut -d ' ' -f 1)"
+          jq --arg suma "$SUMA" '.packages[0].fileSha256 = $suma' server.json \
+            > "$RUNNER_TEMP/server.json"
+          mv "$RUNNER_TEMP/server.json" server.json
+
+      - name: Publicar en el registro de MCP
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

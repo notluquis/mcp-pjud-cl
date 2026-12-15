@@ -6424,3 +6424,57 @@ def test_el_mercado_ofrece_el_plugin_de_este_mismo_repositorio():
     # Claude Code rechaza los nombres que pasan por suyos.
     for nombre in (mercado["name"], plugin["name"]):
         assert not nombre.startswith(("claude-", "anthropic-", "cc-plugin-")), nombre
+
+
+def _servidor_del_registro() -> dict:
+    return json.loads(_texto(RAIZ / "server.json"))
+
+
+def test_el_registro_publica_la_version_y_el_paquete_de_esta_version():
+    """`server.json` nombra el `.mcpb` por su URL de descarga, que lleva la versión dos veces.
+
+    El registro revisa que esa URL responda, así que una versión vieja ahí hace fallar la
+    publicación después de creada la versión, o peor, anuncia como nueva la anterior.
+    """
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    version = proyecto["version"]
+    registro = _servidor_del_registro()
+    (paquete,) = registro["packages"]
+
+    repositorio = proyecto["urls"]["Repositorio"]
+    dueno, nombre = urllib.parse.urlparse(repositorio).path.strip("/").split("/")
+    archivo = f"{_manifiesto_mcpb()['name']}-{version}.mcpb"
+
+    assert registro["version"] == version
+    assert paquete["version"] == version
+    assert registro["name"] == f"io.github.{dueno}/{nombre}"
+    assert paquete["registryType"] == "mcpb"
+    assert paquete["identifier"] == f"{repositorio}/releases/download/v{version}/{archivo}"
+    # El nombre del archivo lo decide el workflow dos veces: al empaquetar y al descargarlo
+    # para sacar la suma. Si cambia en uno, la URL apunta a nada o la suma es de otro archivo.
+    flujo = _texto(RAIZ / ".github" / "workflows" / "publicar.yml")
+    assert flujo.count(f'{_manifiesto_mcpb()["name"]}-$VERSION.mcpb"') == 2, (
+        "publicar.yml nombra el `.mcpb` distinto al empaquetarlo y al descargarlo"
+    )
+    # La suma la agrega el workflow con el archivo ya publicado: una escrita acá sería la de
+    # otro zip, porque `pack` no es reproducible, y el cliente rechazaría la descarga.
+    assert "fileSha256" not in paquete
+
+
+def test_el_registro_exige_el_contacto():
+    (paquete,) = _servidor_del_registro()["packages"]
+    (variable,) = paquete["environmentVariables"]
+    assert variable["name"] == "MCP_PJUD_CONTACTO"
+    assert variable["isRequired"] is True
+
+
+def test_la_descripcion_del_registro_es_la_del_paquete_acortada():
+    """El esquema del registro corta la descripción en 100 caracteres y la del paquete tiene
+    más. Se deriva en vez de escribirse aparte, para que no diga otra cosa."""
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    corta = proyecto["description"].removeprefix("Servidor MCP ")
+    corta = corta[0].upper() + corta[1:]
+    descripcion = _servidor_del_registro()["description"]
+    assert descripcion == corta
+    assert len(descripcion) <= 100
+    assert _servidor_del_registro()["title"] == mcp.title == _manifiesto_mcpb()["display_name"]

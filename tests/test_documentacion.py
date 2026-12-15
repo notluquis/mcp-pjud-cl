@@ -6622,3 +6622,32 @@ def test_el_servidor_no_escribe_en_disco():
                     if m.split(".")[0] in {"sqlite3", "shelve", "pickle", "tempfile", "dbm"}:
                         hallados.append(f"{archivo.name}:{nodo.lineno} import {m}")
     assert not hallados, f"el servidor escribiría en disco: {hallados}"
+
+
+def test_dependabot_sigue_las_herramientas_con_que_se_publica():
+    """`@anthropic-ai/mcpb` y `mcp-publisher` estaban fijadas a mano en el workflow, donde
+    Dependabot no mira. Ahora cada una vive en un directorio con su lockfile, y esto exige que
+    el workflow las use desde ahí y que Dependabot tenga una entrada para cada directorio."""
+    herramientas = RAIZ / ".github" / "herramientas"
+    flujo = _texto(RAIZ / ".github" / "workflows" / "publicar.yml")
+    seguidas = {
+        (e["package-ecosystem"], e["directory"])
+        for e in yaml.safe_load(_texto(RAIZ / ".github" / "dependabot.yml"))["updates"]
+    }
+
+    paquete = json.loads(_texto(herramientas / "mcpb" / "package.json"))
+    assert "@anthropic-ai/mcpb" in paquete["devDependencies"]
+    assert (herramientas / "mcpb" / "package-lock.json").is_file()
+    assert "npm ci --ignore-scripts --prefix .github/herramientas/mcpb" in flujo
+    assert ("npm", "/.github/herramientas/mcpb") in seguidas
+
+    modulo = _texto(herramientas / "mcp-publisher" / "go.mod")
+    assert "tool github.com/modelcontextprotocol/registry/cmd/publisher" in modulo
+    assert (herramientas / "mcp-publisher" / "go.sum").is_file()
+    assert "go-version-file: .github/herramientas/mcp-publisher/go.mod" in flujo
+    assert ("gomod", "/.github/herramientas/mcp-publisher") in seguidas
+
+    # Lo que había antes: una versión escrita en el workflow, que nadie actualiza.
+    assert "npx" not in flujo
+    assert not re.search(r"@anthropic-ai/mcpb@\d", flujo)
+    assert "releases/download/$MCP_PUBLISHER_VERSION" not in flujo

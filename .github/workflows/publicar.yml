@@ -70,11 +70,14 @@ jobs:
       # se construye en la máquina de quien lo instala. `.python-version` queda fuera porque
       # fija la versión con que se desarrolla, no la que necesita quien lo usa.
       #
-      # La CLI oficial corre con el Node que ya trae el runner, en versión exacta y sin scripts
-      # de instalación. Valida el manifiesto antes de empaquetar.
+      # La CLI oficial corre con el Node que ya trae el runner. La versión y las sumas de ella y
+      # de cada dependencia vienen del `package-lock.json` de `.github/herramientas/mcpb/`, que
+      # Dependabot actualiza; `npm ci` falla si algo no coincide. Sin scripts de instalación.
+      # Valida el manifiesto antes de empaquetar.
+      - name: Instalar la CLI de MCPB
+        run: npm ci --ignore-scripts --prefix .github/herramientas/mcpb
+
       - name: Armar el paquete MCPB
-        env:
-          NPM_CONFIG_IGNORE_SCRIPTS: "true"
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
@@ -85,7 +88,8 @@ jobs:
           mkdir -p mcpb/contenido
           git archive HEAD manifest.json plugin/icon.png pyproject.toml uv.lock README.md LICENSE.md src \
             | tar -x -C mcpb/contenido
-          npx --yes @anthropic-ai/mcpb@2.1.2 pack mcpb/contenido "mcpb/mcp-pjud-cl-$VERSION.mcpb"
+          .github/herramientas/mcpb/node_modules/.bin/mcpb pack mcpb/contenido \
+            "mcpb/mcp-pjud-cl-$VERSION.mcpb"
 
       # El inventario sale de la API de GitHub, que ya lo genera desde el grafo de
       # dependencias. Evita agregar una acción de terceros para algo que ya existe.
@@ -186,12 +190,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      # Versión y suma fijas, y no `releases/latest`: lo que se ejecuta con un token de
-      # publicación tiene que ser exactamente lo que se revisó. La suma es la que publica el
-      # propio proyecto en `registry_1.8.33_checksums.txt`.
-      MCP_PUBLISHER_VERSION: v1.8.33
-      MCP_PUBLISHER_SHA256: 826bc9bcb14468966d32860c3009b1f47457ada2a07315d33e7a48efebb423d2
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -200,22 +198,35 @@ jobs:
             api.github.com:443
             github.com:443
             objects.githubusercontent.com:443
+            proxy.golang.org:443
             registry.modelcontextprotocol.io:443
             release-assets.githubusercontent.com:443
+            sum.golang.org:443
             token.actions.githubusercontent.com:443
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Descargar mcp-publisher
+      # `mcp-publisher` se compila desde su código, en la versión que fija el `go.mod` de
+      # `.github/herramientas/mcp-publisher/` con la directiva `tool`. Dependabot sigue ese
+      # archivo, y `go.sum` tiene la suma de cada módulo: si una no coincide, no compila.
+      # Sin caché, por lo mismo que `setup-uv`: lo que publica no sale de un estado guardado.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .github/herramientas/mcp-publisher/go.mod
+          cache: false
+
+      # `go build` y no `go tool`: así el binario declara su versión, que viaja en el
+      # User-Agent de cada petición al registro. Sin esto se presenta como `dev`.
+      - name: Compilar mcp-publisher
+        working-directory: .github/herramientas/mcp-publisher
         run: |
           set -euo pipefail
-          archivo=mcp-publisher_linux_amd64.tar.gz
-          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archivo" \
-            "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/$archivo"
-          echo "$MCP_PUBLISHER_SHA256  $RUNNER_TEMP/$archivo" | sha256sum --check --strict
-          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" mcp-publisher
+          VERSION_PUB="$(go list -m -f '{{.Version}}' github.com/modelcontextprotocol/registry)"
+          go build -trimpath -ldflags "-X main.Version=$VERSION_PUB" \
+            -o "$RUNNER_TEMP/mcp-publisher" github.com/modelcontextprotocol/registry/cmd/publisher
+          "$RUNNER_TEMP/mcp-publisher" --version
 
       # La suma sale del archivo que quedó publicado y no del que se armó en el otro trabajo:
       # el cliente la compara con lo que descarga, y `pack` no es reproducible (cada zip lleva

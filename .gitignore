@@ -39,3 +39,6 @@ docs/_generado/
 # Worktrees que las sesiones de agentes crean acá dentro. No son parte del proyecto y
 # lintearlos duplica cada archivo del repositorio.
 .claude/worktrees/
+# Lo que dejan las herramientas de publicación de `.github/herramientas/` si se corren a mano.
+node_modules/
+/mcpb/

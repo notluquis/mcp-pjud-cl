@@ -37,3 +37,22 @@ updates:
     commit-message:
       prefix: "chore"
     labels: ["dependencias"]
+
+  # Las dos herramientas con que `publicar.yml` arma y anuncia cada versión. Viven en su propio
+  # directorio con lockfile para que Dependabot las siga, en vez de quedar fijadas a mano en el
+  # workflow donde nadie las mira.
+  - package-ecosystem: "npm"
+    directory: "/.github/herramientas/mcpb"
+    schedule:
+      interval: "daily"
+    commit-message:
+      prefix: "chore"
+    labels: ["dependencias"]
+
+  - package-ecosystem: "gomod"
+    directory: "/.github/herramientas/mcp-publisher"
+    schedule:
+      interval: "daily"
+    commit-message:
+      prefix: "chore"
+    labels: ["dependencias"]

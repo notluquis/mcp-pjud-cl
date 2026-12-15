@@ -6320,7 +6320,13 @@ def test_el_paquete_mcpb_corre_el_ejecutable_sin_las_dependencias_de_desarrollo(
     assert argumentos[-1] in proyecto["scripts"], (
         f"el paquete corre {argumentos[-1]!r} y el ejecutable declarado es otro"
     )
-    assert (RAIZ / servidor["entry_point"]).is_file()
+    # Un anfitrión que ejecute el archivo directo, sin `mcp_config`, lo corre como script
+    # suelto, y ahí un import relativo revienta antes de arrancar. Medido con `server.py`.
+    entrada = RAIZ / servidor["entry_point"]
+    assert entrada.is_file()
+    assert not re.search(r"^from \.", _texto(entrada), re.MULTILINE), (
+        f"{servidor['entry_point']} usa imports relativos y no arranca como archivo suelto"
+    )
 
 
 def test_el_paquete_mcpb_pide_el_contacto_y_lo_entrega_al_servidor():

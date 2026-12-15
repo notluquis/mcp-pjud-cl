@@ -17,7 +17,7 @@
   "support": "https://github.com/notluquis/mcp-pjud-cl/issues",
   "server": {
     "type": "uv",
-    "entry_point": "src/mcp_pjud/server.py",
+    "entry_point": "src/mcp_pjud/__main__.py",
     "mcp_config": {
       "command": "uv",
       "args": ["run", "--directory", "${__dirname}", "--frozen", "--no-dev", "mcp-pjud"],

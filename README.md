@@ -95,9 +95,9 @@ claude mcp add mcp-pjud-cl -e MCP_PJUD_CONTACTO=tu@correo.cl \
 ```
 
 O como plugin, que pide el correo al activarlo: `/plugin marketplace add notluquis/mcp-pjud-cl`
-y luego `/plugin install mcp-pjud-cl@mcp-pjud-cl`. En Claude Desktop, el `.mcpb` de la
-[última versión](https://github.com/notluquis/mcp-pjud-cl/releases/latest) se instala
-abriéndolo. **Usa una sola vía**: cada una es un proceso con su propio control de ritmo, y
+y luego `/plugin install mcp-pjud-cl@mcp-pjud-cl`. En Claude Desktop, el `.mcpb` que traen
+las [versiones publicadas](https://github.com/notluquis/mcp-pjud-cl/releases/latest) desde que
+existe el paquete se instala abriéndolo. **Usa una sola vía**: cada una es un proceso con su propio control de ritmo, y
 dos a la vez consultan al doble.
 
 **Cursor y VS Code**

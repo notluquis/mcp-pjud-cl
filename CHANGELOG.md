@@ -27,7 +27,8 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 ### Cambiado
 
 - El servidor se niega a consultar si `MCP_PJUD_CONTACTO` trae uno de los correos de ejemplo
-  de la documentación, o una plantilla sin completar como `${user_config.contacto}`.
+  de la documentación, o una plantilla sin completar como `${user_config.contacto}`. Si
+  instalaste con un botón sin editar el correo, reemplázalo por uno tuyo.
 
 ### Corregido
 

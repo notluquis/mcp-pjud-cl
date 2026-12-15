@@ -16,6 +16,11 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Corregido
+
+- La publicación en el registro de MCP falló en 0.22.0: el cortafuegos del trabajo bloqueaba el
+  host al que `proxy.golang.org` redirige las descargas.
+
 ## [0.22.0] - 2026-12-15
 
 ### Agregado

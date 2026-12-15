@@ -6661,6 +6661,7 @@ _HOSTS_QUE_NO_SE_CONSULTAN = {
     "www.pjud.cl": "sólo como `Referer` de la primera petición, que va a la OJV",
     "mcp-pjud-cl.readthedocs.io": "`website_url` que el servidor anuncia; no se pide",
     "www.w3.org": "espacio de nombres del SVG del icono",
+    "code.claude.com": "cita de la documentación de Anthropic en un comentario",
 }
 
 

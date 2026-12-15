@@ -21,6 +21,7 @@ import base64
 import contextlib
 import json
 import re
+import struct
 import subprocess
 import tomllib
 import urllib.parse
@@ -6370,6 +6371,7 @@ def test_el_paquete_mcpb_lleva_lo_que_hace_falta_para_construirlo():
     archivos = empaquetado.group(1).split()
     necesarios = {
         "manifest.json",
+        _manifiesto_mcpb()["icon"],
         "pyproject.toml",
         "uv.lock",
         proyecto["readme"],
@@ -6491,3 +6493,45 @@ def test_la_descripcion_del_registro_es_la_del_paquete_acortada():
     assert descripcion == corta
     assert len(descripcion) <= 100
     assert _servidor_del_registro()["title"] == mcp.title == _manifiesto_mcpb()["display_name"]
+
+
+def _bloques_png(png: bytes) -> list[tuple[bytes, bytes]]:
+    """Los bloques de un PNG como (tipo, datos), leídos con la biblioteca estándar."""
+    assert png[:8] == b"\x89PNG\r\n\x1a\n", "no es un PNG"
+    bloques, i = [], 8
+    while i < len(png):
+        (largo,) = struct.unpack(">I", png[i : i + 4])
+        bloques.append((png[i + 4 : i + 8], png[i + 8 : i + 8 + largo]))
+        i += 12 + largo
+    return bloques
+
+
+def test_el_icono_png_sale_del_svg_que_el_servidor_anuncia():
+    """El paquete MCPB y el plugin piden PNG, y el servidor anuncia un SVG: son dos copias.
+
+    Rasterizar acá exigiría `rsvg-convert`, que no es dependencia ni está en CI. Por eso el
+    PNG lleva la suma del SVG del que salió, y lo que se compara es esa suma contra la fuente:
+    cambiar el trazo sin regenerar pone esto en rojo, y el mensaje dice cómo arreglarlo.
+    """
+    import hashlib
+
+    from mcp_pjud.server import _ICONO_SVG
+
+    png = (RAIZ / "icon.png").read_bytes()
+    bloques = _bloques_png(png)
+    ancho, alto = struct.unpack(">II", dict(bloques)[b"IHDR"][:8])
+    # 512 es lo que recomienda el manifiesto MCPB y cae dentro de lo que pide el directorio
+    # de plugins (cuadrado, de 512 a 2048).
+    assert (ancho, alto) == (512, 512)
+    textos = dict(d.split(b"\0", 1) for t, d in bloques if t == b"tEXt")
+    origen = textos.get(b"mcp-pjud:svg-sha256", b"").decode()
+    assert origen == hashlib.sha256(_ICONO_SVG.encode()).hexdigest(), (
+        "icon.png no salió del `_ICONO_SVG` actual. Regenerar: "
+        "uv run python scripts/generar_icono.py"
+    )
+
+
+def test_el_paquete_y_el_plugin_usan_el_icono_versionado():
+    assert _manifiesto_mcpb()["icon"] == "icon.png"
+    raiz_del_plugin = RAIZ / ".claude-plugin" / ".."
+    assert (raiz_del_plugin / _plugin()["icon"]).resolve() == (RAIZ / "icon.png").resolve()

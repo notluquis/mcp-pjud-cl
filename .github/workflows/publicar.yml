@@ -83,7 +83,7 @@ jobs:
             exit 1
           fi
           mkdir -p mcpb/contenido
-          git archive HEAD manifest.json pyproject.toml uv.lock README.md LICENSE.md src \
+          git archive HEAD manifest.json icon.png pyproject.toml uv.lock README.md LICENSE.md src \
             | tar -x -C mcpb/contenido
           npx --yes @anthropic-ai/mcpb@2.1.2 pack mcpb/contenido "mcpb/mcp-pjud-cl-$VERSION.mcpb"
 

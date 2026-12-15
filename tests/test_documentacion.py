@@ -6372,3 +6372,55 @@ def test_el_paquete_mcpb_lleva_lo_que_hace_falta_para_construirlo():
     }
     assert necesarios <= set(archivos), f"falta empaquetar {sorted(necesarios - set(archivos))}"
     assert ".python-version" not in archivos
+
+
+def _plugin() -> dict:
+    return json.loads(_texto(RAIZ / ".claude-plugin" / "plugin.json"))
+
+
+def test_el_plugin_instala_lo_mismo_que_las_guias():
+    """El plugin de Claude Code es una séptima forma de registrar el servidor.
+
+    Si instalara desde otro origen o con otro alias, quien lo tenga además configurado a mano
+    vería dos servidores que hacen lo mismo y no sabría cuál responde.
+    """
+    bloques = _bloques()
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    plugin = _plugin()
+    assert set(plugin["mcpServers"]) == {bloques.ALIAS}
+    servidor = plugin["mcpServers"][bloques.ALIAS]
+    assert servidor["command"] == "uvx"
+    assert servidor["args"] == ["--from", bloques.ORIGEN, bloques.COMANDO]
+    assert servidor["env"] == {"MCP_PJUD_CONTACTO": "${user_config.contacto}"}
+    assert plugin["userConfig"]["contacto"]["required"] is True
+    # Fija la versión que ve quien instala: sin esto, Claude Code la deriva del commit y cada
+    # cambio en la rama principal se ofrece como actualización de algo que no se publicó.
+    assert plugin["version"] == proyecto["version"], (
+        f"el plugin declara {plugin['version']} y el paquete es {proyecto['version']}"
+    )
+    assert plugin["description"] == proyecto["description"]
+    assert plugin["license"] == proyecto["license"]
+
+
+def test_el_plugin_declara_los_hosts_que_el_cliente_consulta():
+    """`network.hosts` no permite ni bloquea nada: lo muestra al instalar. Un host de más o de
+    menos es una afirmación falsa sobre a quién consulta el servidor."""
+    from urllib.parse import urlparse
+
+    from mcp_pjud import client, juris
+
+    esperados = {urlparse(client.BASE).hostname, urlparse(juris.BASE).hostname}
+    assert set(_plugin()["network"]["hosts"]) == esperados
+
+
+def test_el_mercado_ofrece_el_plugin_de_este_mismo_repositorio():
+    mercado = json.loads(_texto(RAIZ / ".claude-plugin" / "marketplace.json"))
+    plugin = _plugin()
+    (entrada,) = mercado["plugins"]
+    assert entrada["name"] == plugin["name"]
+    assert entrada["source"] == "./"
+    # Una versión en la entrada sería una segunda copia, y al instalar gana la de plugin.json.
+    assert "version" not in entrada
+    # Claude Code rechaza los nombres que pasan por suyos.
+    for nombre in (mercado["name"], plugin["name"]):
+        assert not nombre.startswith(("claude-", "anthropic-", "cc-plugin-")), nombre

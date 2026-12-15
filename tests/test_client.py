@@ -4885,3 +4885,59 @@ def test_el_presupuesto_de_una_llamada_incluye_lo_que_espera_el_turno():
         "no está entrando en el presupuesto, así que una llamada puede pasarse del corte del "
         "cliente esperando su turno"
     )
+
+
+def test_un_abogado_no_llega_dos_veces_por_traer_el_poder_en_un_solo_cuaderno(monkeypatch):
+    """El principal pega el poder al nombre y el de apremio no: es la misma persona.
+
+    Reporte de uso real del 23 de noviembre de 2026: seis litigantes para cuatro personas en
+    C-1156-2026. El poder tiene que llegar, separado del nombre, y no perderse por venir el
+    cuaderno sin él en segundo lugar.
+    """
+    monkeypatch.setattr("mcp_pjud.client.time.sleep", lambda _: None)
+    principal = (FIXTURES / "c1156_principal.html").read_text(encoding="utf-8")
+    apremio = (FIXTURES / "c1156_apremio.html").read_text(encoding="utf-8")
+    listado = (FIXTURES / "busqueda_rit_civil.html").read_text(encoding="utf-8")
+    portada = "<html><script>var adir = 'ADIR_1'; token: '" + "0" * 32 + "';</script></html>"
+
+    def transporte(peticion: httpx.Request) -> httpx.Response:
+        url = str(peticion.url)
+        if url.endswith("consultaUnificada.php"):
+            return httpx.Response(200, text=portada)
+        if "consultaRit" in url:
+            return httpx.Response(200, text=listado)
+        if "modal" in url:
+            cuaderno = REFERENCIA_APREMIO in peticion.content.decode()
+            return httpx.Response(200, text=apremio if cuaderno else principal)
+        return httpx.Response(200, text="")
+
+    c = PjudClient("test@example.cl")
+    c._http = httpx.Client(transport=httpx.MockTransport(transporte))
+
+    litigantes = c.detalle_causa("E", 468, 2026, tribunal=162).litigantes or []
+
+    assert [(lit.rut, lit.nombre, lit.poder) for lit in litigantes] == [
+        ("99999999-9", "BANCO DE CHILE", None),
+        ("22222222-2", "ABOGADO PATROCINANTE CINCO", "Poder Amplio con Limitaciones"),
+        ("55555555-5", "ABOGADA PATROCINANTE TRES", "Poder Simple"),
+        ("11111111-1", "PERSONA DEMANDADA UNO", None),
+    ]
+
+
+def test_un_poder_nulo_cede_y_dos_poderes_distintos_llegan_los_dos():
+    """Juntar cuadernos no elige en silencio entre dos poderes que discrepan."""
+    from mcp_pjud.client import _complementar
+    from mcp_pjud.parser import Litigante
+
+    def abogado(poder):
+        return Litigante(sujeto="AB.DTE", nombre="X", rut="1-9", persona="NATURAL", poder=poder)
+
+    previas = [abogado(None)]
+    _complementar(previas, abogado("Poder Simple"))
+    assert [p.poder for p in previas] == ["Poder Simple"]
+    _complementar(previas, abogado(None))
+    assert [p.poder for p in previas] == ["Poder Simple"]
+    _complementar(previas, abogado("Poder Amplio"))
+    assert [p.poder for p in previas] == ["Poder Simple", "Poder Amplio"]
+    _complementar(previas, abogado("Poder Amplio"))
+    assert len(previas) == 2

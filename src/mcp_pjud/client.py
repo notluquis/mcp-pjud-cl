@@ -316,6 +316,30 @@ PAGINAS_MAXIMAS = 10
 #: otra en el de apremio. Deduplicar incluyéndolas informaba dos exhortos donde hay uno.
 _VOLATILES = {"referencia", "documento_referencia"}
 
+#: Campos que un cuaderno informa y otro omite para la MISMA fila. Tampoco cuentan para decidir
+#: si dos filas son la misma, pero no se descartan: un nulo cede ante un valor, y dos valores
+#: distintos se entregan los dos, que elegir uno en silencio sería decidir por el abogado.
+#:
+#: Medido: en C-1156-2026 el cuaderno principal publica el poder de cada abogado y el de
+#: apremio no, y contándolo salían seis litigantes donde hay cuatro.
+_COMPLEMENTARIOS = {"poder"}
+
+
+def _complementar(previas: list, fila) -> None:
+    """Suma `fila` a las que ya se vieron con la misma clave, según `_COMPLEMENTARIOS`."""
+    for i, previa in enumerate(previas):
+        distintos = [
+            c for c in _COMPLEMENTARIOS if getattr(previa, c, None) != getattr(fila, c, None)
+        ]
+        if not distintos:
+            return
+        if all(getattr(fila, c, None) is None for c in distintos):
+            return
+        if all(getattr(previa, c, None) is None for c in distintos):
+            previas[i] = fila
+            return
+    previas.append(fila)
+
 
 #: Competencias cuyas búsquedas están verificadas contra el sistema real. La tabla de cómo
 #: leer sus resultados vive en `parser.COMPETENCIAS`; ésta dice cuáles se exponen.
@@ -2646,7 +2670,7 @@ class PjudClient(Transporte):
         def _juntar(leer, declarado):
             if declarado is None:
                 return None
-            vistos: dict[str, object] = {}
+            vistos: dict[str, list] = {}
             for pagina, _ in paginas:
                 filas = leer(pagina, competencia)
                 # Sólo `parse_piezas_exhorto` devuelve nulo, y significa que la causa no es un
@@ -2655,8 +2679,10 @@ class PjudClient(Transporte):
                 if filas is None:
                     return None
                 for fila in filas:
-                    vistos.setdefault(fila.model_dump_json(exclude=_VOLATILES), fila)
-            return list(vistos.values())
+                    clave = fila.model_dump_json(exclude=_VOLATILES | _COMPLEMENTARIOS)
+                    previas = vistos.setdefault(clave, [])
+                    _complementar(previas, fila)
+            return [fila for previas in vistos.values() for fila in previas]
 
         return DetalleCausa(
             historia=historia,

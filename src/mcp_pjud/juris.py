@@ -1176,7 +1176,18 @@ class JurisClient(Transporte):
                 f"El rol {rol}-{anio} tiene {r.visibles} sentencias en {buscador} y esta "
                 f"herramienta entrega una: hay que decir cuál en `cual`. Son: "
                 f"{_enumerar(r.sentencias)}"
-                + (f" (y {faltan} más, que no caben en este mensaje)" if faltan else "")
+                + (
+                    # La que se busca puede ser una de las que no caben. `cual` es la posición
+                    # en el orden de la búsqueda por rol y año, y `buscar_jurisprudencia` sin
+                    # filtros ni `orden` hace esa misma búsqueda: paginada, la N-ésima de esa
+                    # página es la `cual` que se le suma al desplazamiento.
+                    f" (y {faltan} más, que no caben en este mensaje. Se listan con "
+                    f"buscar_jurisprudencia(rol={rol}, anio={anio}, buscador={buscador!r}, "
+                    f"desplazamiento={len(r.sentencias)}), sin otros filtros: la que llegue "
+                    f"N-ésima en esa lista es cual={len(r.sentencias)}+N)"
+                    if faltan
+                    else ""
+                )
                 + ". No se elige por ti: en suprema está medido que un rol trae la casación "
                 "con el razonamiento y la de reemplazo que confirma en una línea, y la "
                 "equivocada se ve igual de válida."
@@ -1197,10 +1208,16 @@ class JurisClient(Transporte):
         clave = campos["texto_anonimizado"] if anon else campos["texto"]
         texto = str(crudo.get(clave, "") or "")
         if not texto:
+            # Qué campos de texto SÍ llegaron, sólo sus nombres. Sin esto el mensaje no separa
+            # "la plataforma dejó de publicar el texto" de "lo publica con otro nombre", y el
+            # reporte de uso real del 23 de noviembre de 2026 (3 de 3 en apelaciones) no pudo
+            # decir cuál de las dos era.
+            otros = sorted(k for k, v in crudo.items() if "texto" in k and v)
             raise EstructuraInesperada(
                 f"La sentencia {rol}-{anio} llegó sin el campo {clave!r}, que es donde el "
                 "buscador publica su texto. Devolver una cadena vacía se leería como una "
-                "sentencia sin contenido."
+                "sentencia sin contenido. Campos de texto que sí trae: "
+                f"{', '.join(otros) or 'ninguno'}."
             )
         return TextoSentencia(
             rol=s.rol,

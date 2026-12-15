@@ -19,7 +19,7 @@ jobs:
       # `block` y no `audit`: este job corre la suite, así que le vale la misma garantía que
       # a `tests.yml`. Sin esto, una prueba que abriera un cliente real quedaría detenida en
       # aquel workflow y saldría por éste. Ningún dominio de `pjud.cl` está en la lista.
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -191,7 +191,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >

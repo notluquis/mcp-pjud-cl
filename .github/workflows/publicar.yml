@@ -31,6 +31,7 @@ jobs:
             objects.githubusercontent.com:443
             pypi.org:443
             raw.githubusercontent.com:443
+            registry.npmjs.org:443
             release-assets.githubusercontent.com:443
             releases.astral.sh:443
             uploads.github.com:443
@@ -59,6 +60,32 @@ jobs:
       - run: uv run pytest -q
 
       - run: uv build
+
+      # El paquete MCPB es lo que Claude Desktop instala con un doble clic. Con `server.type`
+      # en `uv` no lleva dependencias adentro: el anfitrión las instala desde `uv.lock`.
+      #
+      # Se arma desde `git archive` y no desde el directorio de trabajo porque `pack` comprime
+      # la carpeta entera, y a esta altura ahí están `.git`, `.venv`, `dist/` y el inventario.
+      # README.md y LICENSE.md van porque `pyproject.toml` los nombra: sin ellos el paquete no
+      # se construye en la máquina de quien lo instala. `.python-version` queda fuera porque
+      # fija la versión con que se desarrolla, no la que necesita quien lo usa.
+      #
+      # La CLI oficial corre con el Node que ya trae el runner, en versión exacta y sin scripts
+      # de instalación. Valida el manifiesto antes de empaquetar.
+      - name: Armar el paquete MCPB
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$(jq -r .version manifest.json)" != "$VERSION" ]; then
+            echo "manifest.json no declara la versión $VERSION." >&2
+            exit 1
+          fi
+          mkdir -p mcpb/contenido
+          git archive HEAD manifest.json pyproject.toml uv.lock README.md LICENSE.md src \
+            | tar -x -C mcpb/contenido
+          npx --yes @anthropic-ai/mcpb@2.1.2 pack mcpb/contenido "mcpb/mcp-pjud-cl-$VERSION.mcpb"
 
       # El inventario sale de la API de GitHub, que ya lo genera desde el grafo de
       # dependencias. Evita agregar una acción de terceros para algo que ya existe.
@@ -113,6 +140,9 @@ jobs:
 
       # `gh release` viene en el runner. Una acción de terceros para esto sería
       # superficie de cadena de suministro sin ganancia.
+      #
+      # Todo lo que la versión publica va en esta misma llamada: las versiones del repositorio
+      # son inmutables, así que un archivo que no sube acá no se puede agregar después.
       - name: Crear la versión
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,7 +150,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             --title "$GITHUB_REF_NAME" \
             --notes-file notas.md \
-            dist/* sbom.spdx.json
+            dist/* sbom.spdx.json mcpb/*.mcpb
 
       # `stable` es lo que la documentación recomienda instalar: apunta siempre a la última
       # versión publicada. Sin ella, la instalación por defecto seguía la rama principal, o sea

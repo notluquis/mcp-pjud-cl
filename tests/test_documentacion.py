@@ -6267,3 +6267,108 @@ def test_el_guardia_de_correos_lee_los_que_van_dentro_de_los_botones():
     assert correo.casefold() in _correos_publicados(cursor.group(0)), (
         "el guardia de correos no lee el que va en base64 dentro del botón de Cursor"
     )
+
+
+def _bloques():
+    """`docs/_bloques.py` cargado por ruta: `docs/` no es un paquete, igual que en el guardia
+    del alias."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_bloques", RAIZ / "docs" / "_bloques.py")
+    assert spec is not None
+    assert spec.loader is not None
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _manifiesto_mcpb() -> dict:
+    return json.loads(_texto(RAIZ / "manifest.json"))
+
+
+def test_el_paquete_mcpb_declara_lo_mismo_que_el_paquete_python():
+    """`manifest.json` repite a mano lo que ya dice `pyproject.toml`, y se publica con cada
+    versión: si quedara atrás, Claude Desktop mostraría una versión que no es la que instala."""
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    manifiesto = _manifiesto_mcpb()
+
+    assert manifiesto["version"] == proyecto["version"], (
+        f"manifest.json dice {manifiesto['version']} y el paquete es {proyecto['version']}"
+    )
+    assert manifiesto["description"] == proyecto["description"]
+    assert manifiesto["license"] == proyecto["license"]
+    assert manifiesto["keywords"] == proyecto["keywords"]
+    assert manifiesto["author"]["name"] == proyecto["authors"][0]["name"]
+    # El anfitrión elige el Python con esto. Más laxo que `requires-python` instalaría uno con
+    # que el paquete no arranca; más estricto rechazaría máquinas donde sí funciona.
+    assert manifiesto["compatibility"]["runtimes"]["python"] == proyecto["requires-python"]
+    assert manifiesto["name"] == _bloques().ALIAS, (
+        "el paquete MCPB registra el servidor con otro nombre que el resto de las guías"
+    )
+
+
+def test_el_paquete_mcpb_corre_el_ejecutable_sin_las_dependencias_de_desarrollo():
+    """`uv run` instala por defecto el grupo `dev`: sin `--no-dev`, cada instalación de Claude
+    Desktop bajaba pytest, mutmut y ruff para un servidor que no los usa."""
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    servidor = _manifiesto_mcpb()["server"]
+    assert servidor["type"] == "uv"
+    argumentos = servidor["mcp_config"]["args"]
+    assert servidor["mcp_config"]["command"] == "uv"
+    assert argumentos[0] == "run"
+    assert "--no-dev" in argumentos
+    assert argumentos[-1] in proyecto["scripts"], (
+        f"el paquete corre {argumentos[-1]!r} y el ejecutable declarado es otro"
+    )
+    assert (RAIZ / servidor["entry_point"]).is_file()
+
+
+def test_el_paquete_mcpb_pide_el_contacto_y_lo_entrega_al_servidor():
+    """Sin `required`, Claude Desktop instala sin preguntar y el servidor arranca sin contacto."""
+    manifiesto = _manifiesto_mcpb()
+    opcion = manifiesto["user_config"]["contacto"]
+    assert opcion["required"] is True
+    assert opcion["type"] == "string"
+    assert manifiesto["server"]["mcp_config"]["env"] == {
+        "MCP_PJUD_CONTACTO": "${user_config.contacto}"
+    }
+
+
+def test_el_paquete_mcpb_nombra_exactamente_las_herramientas_que_el_servidor_anuncia():
+    """El manifiesto declara las herramientas a mano y el servidor las anuncia al arrancar.
+
+    Se compara contra el catálogo que viaja por el protocolo, en las dos direcciones: una
+    herramienta nueva que no llega al manifiesto no se ve al instalar, y una que se quitó
+    sigue prometida. Sólo nombres: una descripción ahí sería una segunda copia que envejece.
+    """
+    declaradas = [h["name"] for h in _manifiesto_mcpb()["tools"]]
+    anunciadas = [h["name"] for h in _catalogo()]
+    assert len(declaradas) == len(set(declaradas)), "manifest.json repite una herramienta"
+    assert set(declaradas) == set(anunciadas), (
+        f"sobran en manifest.json: {sorted(set(declaradas) - set(anunciadas))}; "
+        f"faltan: {sorted(set(anunciadas) - set(declaradas))}"
+    )
+    assert all(set(h) == {"name"} for h in _manifiesto_mcpb()["tools"])
+
+
+def test_el_paquete_mcpb_lleva_lo_que_hace_falta_para_construirlo():
+    """El anfitrión construye el paquete en la máquina de quien instala, con hatchling.
+
+    Si `pyproject.toml` nombra un archivo que el `.mcpb` no lleva, la instalación falla allá y
+    no acá. Se lee la lista del workflow, que es lo que de verdad se empaqueta.
+    """
+    proyecto = tomllib.loads(_texto(RAIZ / "pyproject.toml"))["project"]
+    flujo = _texto(RAIZ / ".github" / "workflows" / "publicar.yml")
+    empaquetado = re.search(r"git archive HEAD ([^\\\n]+)", flujo)
+    assert empaquetado, "publicar.yml ya no arma el paquete MCPB desde `git archive`"
+    archivos = empaquetado.group(1).split()
+    necesarios = {
+        "manifest.json",
+        "pyproject.toml",
+        "uv.lock",
+        proyecto["readme"],
+        *proyecto["license-files"],
+        _manifiesto_mcpb()["server"]["entry_point"].split("/")[0],
+    }
+    assert necesarios <= set(archivos), f"falta empaquetar {sorted(necesarios - set(archivos))}"
+    assert ".python-version" not in archivos

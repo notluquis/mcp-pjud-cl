@@ -30,12 +30,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
         with:
           results_file: scorecard.sarif
           results_format: sarif
           publish_results: true
+          # Un rechazo de la API de Scorecard al publicar pone el paso en rojo en vez de
+          # pasar en silencio. Los errores de red, 408, 429 y 5xx se reintentan y sólo avisan.
+          fail_on_publish_error: true
 
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      # Aunque la publicación falle, el SARIF ya está escrito y code scanning lo recibe: un
+      # rechazo de la API pública no tiene por qué dejar la pestaña de seguridad sin datos.
+      - if: ${{ always() && hashFiles('scorecard.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: scorecard.sarif

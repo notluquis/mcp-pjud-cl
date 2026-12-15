@@ -19,7 +19,7 @@ jobs:
       # `block` y no `audit`: este job corre la suite, así que le vale la misma garantía que
       # a `tests.yml`. Sin esto, una prueba que abriera un cliente real quedaría detenida en
       # aquel workflow y saldría por éste. Ningún dominio de `pjud.cl` está en la lista.
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -47,7 +47,7 @@ jobs:
       # Caché desactivada a propósito, y de forma explícita porque el valor por defecto
       # la activa en runners de GitHub. En un flujo que publica artefactos, una caché
       # envenenada puede terminar dentro de lo publicado.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # La última versión de uv cuyo checksum trae esta setup-uv, y se exige el checksum:
           # con `latest` a secas, un uv más nuevo que la action no tendría con qué verificarse.
@@ -195,7 +195,7 @@ jobs:
       # redirige al bucket `proxy-golang-org-prod`, y sin ese host la publicación de 0.22.0
       # falló al compilar. Abre cualquier bucket de GCS, pero el contenido igual tiene que
       # cuadrar con `go.sum`, y este trabajo no corre la suite ni toca `pjud.cl`.
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >

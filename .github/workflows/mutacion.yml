@@ -50,7 +50,7 @@ jobs:
           # Acá además el fallo sería mudo, porque el paso termina en `|| true`.
           fetch-depth: 0
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # La última versión de uv cuyo checksum trae esta setup-uv, y se exige el checksum:
           # con `latest` a secas, un uv más nuevo que la action no tendría con qué verificarse.

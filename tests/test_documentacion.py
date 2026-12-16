@@ -5143,7 +5143,8 @@ def test_la_variable_de_entorno_documentada_es_la_que_el_servidor_lee():
     la tiene puesta con el nombre que leyó, y no hay nada que la haga sospechar de la guía.
     """
     servidor = _texto(RAIZ / "src" / "mcp_pjud" / "server.py")
-    nombre = re.search(r'os\.environ\.get\(\s*"([A-Z_]+)"', servidor)
+    # Dentro de `_contacto` y no la primera del archivo: el servidor lee más de una variable.
+    nombre = re.search(r'def _contacto\(.*?os\.environ\.get\(\s*"([A-Z_]+)"', servidor, re.S)
     assert nombre, "el servidor ya no lee su contacto de una variable de entorno"
 
     paginas = [RAIZ / "README.md", RAIZ / "docs" / "instalacion.md"]
@@ -6279,23 +6280,33 @@ def test_el_listado_nombra_todo_campo_que_alguna_competencia_no_publica():
         )
 
 
-def test_la_pagina_de_financiamiento_enlaza_la_cuenta_que_declara_funding():
-    """El botón Sponsor sale de `FUNDING.yml`; el enlace de la documentación se escribe a mano.
+#: Donde se pide el aporte con el enlace escrito a mano. El servidor lo toma de `URL_DE_APORTE`.
+_PIDEN_APORTE = (
+    "README.md",
+    "docs/financiamiento.md",
+    "docs/instalacion.md",
+    "docs/conf.py",
+    ".github/ISSUE_TEMPLATE/03-permiso-licencia.yml",
+    ".github/workflows/publicar.yml",
+    "src/mcp_pjud/server.py",
+)
 
-    Si la cuenta cambia en un lado y no en el otro, quien llega por la documentación cae en
-    una página sin perfil, y nada lo avisa: el enlace a otra cuenta de GitHub responde igual.
+
+@pytest.mark.parametrize("ruta", _PIDEN_APORTE)
+def test_cada_pedido_de_aporte_enlaza_la_cuenta_que_declara_funding(ruta):
+    """El botón Sponsor sale de `FUNDING.yml`; los demás enlaces se escriben a mano.
+
+    Si la cuenta cambia en un lado y no en el otro, quien llega por ahí cae en una página sin
+    perfil, y nada lo avisa: el enlace a otra cuenta de GitHub responde igual. Y un archivo de
+    la lista que deja de enlazar también falla: el aviso se perdió sin que nadie lo decidiera.
     """
     funding = yaml.safe_load(_texto(RAIZ / ".github" / "FUNDING.yml"))
     cuentas = funding["github"]
-    assert len(cuentas) == 1, f"FUNDING.yml declara {cuentas}: la página nombra una sola cuenta"
+    assert len(cuentas) == 1, f"FUNDING.yml declara {cuentas}: los avisos nombran una sola"
 
-    enlazadas = set(
-        re.findall(
-            r"https://github\.com/sponsors/([\w-]+)", _texto(RAIZ / "docs" / "financiamiento.md")
-        )
-    )
+    enlazadas = set(re.findall(r"https://github\.com/sponsors/([\w-]+)", _texto(RAIZ / ruta)))
     assert enlazadas == {cuentas[0]}, (
-        f"financiamiento.md enlaza {sorted(enlazadas)} y FUNDING.yml declara {cuentas[0]}"
+        f"{ruta} enlaza {sorted(enlazadas)} y FUNDING.yml declara {cuentas[0]}"
     )
 
 
@@ -6662,6 +6673,7 @@ _HOSTS_QUE_NO_SE_CONSULTAN = {
     "mcp-pjud-cl.readthedocs.io": "`website_url` que el servidor anuncia; no se pide",
     "www.w3.org": "espacio de nombres del SVG del icono",
     "code.claude.com": "cita de la documentación de Anthropic en un comentario",
+    "github.com": "enlace de aporte que muestra el aviso; el servidor no lo pide",
 }
 
 

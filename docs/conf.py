@@ -75,6 +75,12 @@ llms_txt_description = (
 )
 
 html_theme_options = {
+    # Furo lo muestra arriba en todas las páginas. Es el único aviso de aporte de la
+    # documentación que se ve sin entrar a `financiamiento`.
+    "announcement": (
+        "¿Te ahorró un plazo? Un aporte único, aunque sea US$1, lo mantiene andando: "
+        '<a href="https://github.com/sponsors/notluquis">GitHub Sponsors</a>.'
+    ),
     # Los tres de arriba ponen "Ver código fuente" arriba a la derecha, y sólo en las páginas
     # de contenido. `footer_icons` es lo que el tema ofrece para un enlace presente en TODAS,
     # incluida la portada: va al pie de la barra lateral, que no se desplaza.

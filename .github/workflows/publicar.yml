@@ -140,6 +140,11 @@ jobs:
             sed -e "/^## What's Changed\$/d" \
                 -e "s/^\\*\\*Full Changelog\\*\\*/**Comparación completa**/" \
                 -e "s/ by @\\([^ ]*\\) in / por @\\1 en /g" generadas.md
+            echo
+            echo "---"
+            echo
+            echo "¿Te ahorró un plazo? Un aporte único, aunque sea US\$1, lo mantiene andando:"
+            echo "[GitHub Sponsors](https://github.com/sponsors/notluquis). Es voluntario y no cambia tu permiso de uso."
           } >> notas.md
 
       # `gh release` viene en el runner. Una acción de terceros para esto sería

@@ -8,6 +8,7 @@ de Chile.
 [![scorecard](https://api.scorecard.dev/projects/github.com/notluquis/mcp-pjud-cl/badge)](https://scorecard.dev/viewer/?uri=github.com/notluquis/mcp-pjud-cl)
 [![docs](https://readthedocs.org/projects/mcp-pjud-cl/badge/?version=latest)](https://mcp-pjud-cl.readthedocs.io)
 [![licencia](https://img.shields.io/badge/licencia-PolyForm%20Strict%201.0.0-lightgrey)](LICENSE.md)
+[![aportar](https://img.shields.io/badge/aportar-desde%20US%241-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/notluquis)
 [![source available](https://img.shields.io/badge/source--available-no%20es%20open%20source-orange)](https://mcp-pjud-cl.readthedocs.io/es/latest/licencia.html)
 
 > Proyecto independiente, sin relación alguna con el Poder Judicial de Chile ni con la
@@ -15,6 +16,19 @@ de Chile.
 >
 > **Solo consulta información pública.** No permite el ingreso de escritos ni ninguna
 > operación de escritura, y no existe código para hacerlo, ni siquiera desactivado.
+
+## Si te ahorra un plazo, apórtale
+
+Esto lo mantiene una sola persona, gratis y en su tiempo libre. Cuando el Poder Judicial cambie
+su sitio, y va a cambiar, alguien tiene que arreglarlo antes de que a alguien se le venza un
+plazo. **Un aporte único, de lo que quieras, aunque sea US$1 (unos mil pesos), por
+[GitHub Sponsors](https://github.com/sponsors/notluquis).** Elige *One-time*, el monto, entra con
+tu cuenta de GitHub (o créala ahí) y paga con tarjeta. Paso a paso en
+[Financiamiento](https://mcp-pjud-cl.readthedocs.io/es/latest/financiamiento.html).
+
+Si eres un estudio o una empresa: piensa en lo que cobran por un escrito. Es voluntario, no
+compra licencia y no cambia tu permiso de uso. El servidor lo recuerda de vez en cuando en sus
+respuestas; si ya aportaste, `MCP_PJUD_YA_APORTE=1` lo apaga.
 
 ## Qué resuelve
 

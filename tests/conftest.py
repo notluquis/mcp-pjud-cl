@@ -25,6 +25,11 @@ from mcp_pjud import client
 os.environ.setdefault("http_proxy", "http://127.0.0.1:9")
 os.environ.setdefault("https_proxy", "http://127.0.0.1:9")
 
+# El aviso de aporte va en una de cada tantas respuestas, contadas por proceso: sin apagarlo,
+# lo que trae cada respuesta dependería del orden en que corren los tests. Los que lo prueban
+# lo encienden con `monkeypatch`.
+os.environ["MCP_PJUD_YA_APORTE"] = "1"
+
 
 def raiz_del_repo() -> Path:
     """La raíz del repositorio, también cuando los tests corren desde otro lado.

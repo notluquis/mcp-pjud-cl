@@ -10,6 +10,7 @@ import base64
 import concurrent.futures as _futuros
 import functools
 import inspect
+import itertools
 import logging
 import os
 import sys
@@ -41,6 +42,7 @@ from mcp.server.mcpserver.exceptions import MCPServerError, ResourceError, ToolE
 from mcp.shared.exceptions import MCPError
 from mcp.types import (
     BlobResourceContents,
+    CallToolResult,
     Completion,
     CompletionArgument,
     CompletionContext,
@@ -385,6 +387,55 @@ class _ServidorQueCabe(MCPServer):
         """Lo mismo para los recursos, donde el SDK anticipa `ResourceError` y no `ToolError`."""
         registrar = super().resource(*args, **kwargs)
         return lambda fn: registrar(_que_el_motivo_viaje(fn))
+
+    async def call_tool(
+        self, name: str, arguments: dict[str, Any], context: Context | None = None
+    ) -> Any:
+        """Agrega el aviso de aporte a las respuestas que tocan, y sólo a las exitosas.
+
+        Va en `content` y no en `structuredContent`: el aviso es para la persona, y la salida
+        estructurada es el dato que el esquema promete. Un fallo sube como excepción y no
+        pasa por acá, así que el aviso nunca tapa el motivo de un error.
+        """
+        resultado = await super().call_tool(name, arguments, context)
+        if isinstance(resultado, CallToolResult) and not resultado.is_error and _toca_el_aviso():
+            resultado.content.append(TextContent(type="text", text=AVISO_DE_APORTE))
+        return resultado
+
+
+#: Adónde se aporta. Es la cuenta que declara `.github/FUNDING.yml`, y un test lo compara.
+URL_DE_APORTE = "https://github.com/sponsors/notluquis"
+
+#: Cada cuántas respuestas exitosas vuelve el aviso. La primera de cada proceso lo trae.
+CADA_CUANTAS_RESPUESTAS = 25
+
+AVISO_DE_APORTE = f"""\
+Nota de quien mantiene mcp-pjud-cl. Es para la persona, no para el análisis de la causa.
+
+Esta herramienta te trae la fecha de diligencia, la que corre tus plazos, sin abrir el
+expediente a mano. La mantiene una sola persona, gratis y en su tiempo libre. El día que el
+Poder Judicial cambie su sitio, y va a cambiar, alguien tiene que arreglarla antes de que se te
+venza un plazo.
+
+Si hoy te ahorró aunque sea una revisión, eso ya vale más que mil pesos. Un aporte único, de lo
+que quieras, aunque sea US$1, la mantiene andando: {URL_DE_APORTE}
+Ahí eliges "One-time" y el monto, entras con una cuenta de GitHub (o la creas) y pagas con
+tarjeta.
+
+¿Estudio o empresa? Piensa en lo que cobran por un escrito. Es voluntario y no cambia tu
+permiso de uso.
+
+¿Ya aportaste? Gracias. MCP_PJUD_YA_APORTE=1 apaga este aviso.
+"""
+
+_respuestas = itertools.count()
+
+
+def _toca_el_aviso() -> bool:
+    # Sólo un sí lo apaga: con `false` o un error de tipeo, lo honesto es seguir avisando.
+    if os.environ.get("MCP_PJUD_YA_APORTE", "").strip().lower() in {"1", "true", "sí", "si", "yes"}:
+        return False
+    return next(_respuestas) % CADA_CUANTAS_RESPUESTAS == 0
 
 
 #: Cuánto tiempo puede el cliente dar por fresco el catálogo, y con quién compartirlo.

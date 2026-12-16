@@ -15,6 +15,18 @@ GitHub](https://docs.github.com/es/sponsors/receiving-sponsorships-through-githu
 no cobra comisión cuando dona una persona, y hasta un 6 % cuando dona una organización. Basta
 una cuenta de GitHub y una tarjeta.
 
+## Cómo se aporta, paso a paso
+
+1. Entra a [https://github.com/sponsors/notluquis](https://github.com/sponsors/notluquis).
+2. Elige **One-time** (una vez). Lo mensual no se pide.
+3. Elige un monto: US$1, US$5, US$25 (pensado para estudios), o escribe el tuyo desde US$1.
+4. Entra con tu cuenta de GitHub, o créala ahí mismo: es gratis y toma un par de minutos.
+5. Paga con tarjeta. GitHub cobra en dólares y te manda el recibo por correo, que no es una
+   factura chilena.
+
+Si después quieres apagar el aviso del servidor, agrega `MCP_PJUD_YA_APORTE=1` a la
+configuración donde pusiste `MCP_PJUD_CONTACTO`.
+
 ## Lo primero, porque es lo que más se malentiende
 
 > **Donar no te otorga licencia comercial.** No es un pago por derechos de uso.

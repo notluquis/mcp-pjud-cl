@@ -419,6 +419,8 @@ venza un plazo.
 
 Si hoy te ahorró aunque sea una revisión, eso ya vale más que mil pesos. Un aporte único, de lo
 que quieras, aunque sea US$1, la mantiene andando: {URL_DE_APORTE}
+Ahí eliges "One-time" y el monto, entras con una cuenta de GitHub (o la creas) y pagas con
+tarjeta.
 
 ¿Estudio o empresa? Piensa en lo que cobran por un escrito. Es voluntario y no cambia tu
 permiso de uso.

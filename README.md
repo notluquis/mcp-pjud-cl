@@ -22,7 +22,9 @@ de Chile.
 Esto lo mantiene una sola persona, gratis y en su tiempo libre. Cuando el Poder Judicial cambie
 su sitio, y va a cambiar, alguien tiene que arreglarlo antes de que a alguien se le venza un
 plazo. **Un aporte único, de lo que quieras, aunque sea US$1 (unos mil pesos), por
-[GitHub Sponsors](https://github.com/sponsors/notluquis).**
+[GitHub Sponsors](https://github.com/sponsors/notluquis).** Elige *One-time*, el monto, entra con
+tu cuenta de GitHub (o créala ahí) y paga con tarjeta. Paso a paso en
+[Financiamiento](https://mcp-pjud-cl.readthedocs.io/es/latest/financiamiento.html).
 
 Si eres un estudio o una empresa: piensa en lo que cobran por un escrito. Es voluntario, no
 compra licencia y no cambia tu permiso de uso. El servidor lo recuerda de vez en cuando en sus

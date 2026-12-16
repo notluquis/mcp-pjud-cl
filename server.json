@@ -3,7 +3,7 @@
   "name": "io.github.notluquis/mcp-pjud-cl",
   "title": "Consulta de causas del Poder Judicial de Chile",
   "description": "No oficial de solo lectura para la consulta pública de causas del Poder Judicial de Chile.",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "websiteUrl": "https://mcp-pjud-cl.readthedocs.io",
   "repository": {
     "url": "https://github.com/notluquis/mcp-pjud-cl",
@@ -13,8 +13,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/notluquis/mcp-pjud-cl/releases/download/v0.22.0/mcp-pjud-cl-0.22.0.mcpb",
-      "version": "0.22.0",
+      "identifier": "https://github.com/notluquis/mcp-pjud-cl/releases/download/v0.23.0/mcp-pjud-cl-0.23.0.mcpb",
+      "version": "0.23.0",
       "transport": {
         "type": "stdio"
       },

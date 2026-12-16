@@ -791,6 +791,13 @@ dato obligatorio. Como los botones de un clic dejaban el correo de ejemplo puest
 ahora se niega a consultar con él. `PRIVACIDAD.md` dice qué pasa por el servidor y qué no se
 guarda, con guardias que comparan esa prosa contra el código.
 
+### 0.23: pedir un aporte donde se lee — hecho
+
+El servidor, el README, la documentación, la plantilla de permiso y las notas de cada versión
+piden un aporte único y voluntario por GitHub Sponsors. En las respuestas va en el texto y no en
+los datos, nunca junto a un error, y quien ya aportó lo apaga. El permiso de uso sigue gratis y
+no depende de aportar.
+
 ## Lo que queda de este servidor
 
 (sin-version-asignada)=

@@ -19,7 +19,7 @@ una cuenta de GitHub y una tarjeta.
 
 1. Entra a [https://github.com/sponsors/notluquis](https://github.com/sponsors/notluquis).
 2. Elige **One-time** (una vez). Lo mensual no se pide.
-3. Elige un monto: US$1, US$5, US$25 (pensado para estudios), o escribe el tuyo desde US$1.
+3. Elige un monto: US$1, US$5, US$25 (pensado para estudios), o escribe el tuyo desde US$2.
 4. Entra con tu cuenta de GitHub, o créala ahí mismo: es gratis y toma un par de minutos.
 5. Paga con tarjeta. GitHub cobra en dólares y te manda el recibo por correo, que no es una
    factura chilena.

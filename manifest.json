@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "mcp-pjud-cl",
   "display_name": "Consulta de causas del Poder Judicial de Chile",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Servidor MCP no oficial de solo lectura para la consulta pública de causas del Poder Judicial de Chile.",
   "author": {
     "name": "Lucas Pulgar Escobar",

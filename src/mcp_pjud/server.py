@@ -432,7 +432,8 @@ _respuestas = itertools.count()
 
 
 def _toca_el_aviso() -> bool:
-    if os.environ.get("MCP_PJUD_YA_APORTE", "").strip() not in {"", "0"}:
+    # Sólo un sí lo apaga: con `false` o un error de tipeo, lo honesto es seguir avisando.
+    if os.environ.get("MCP_PJUD_YA_APORTE", "").strip().lower() in {"1", "true", "sí", "si", "yes"}:
         return False
     return next(_respuestas) % CADA_CUANTAS_RESPUESTAS == 0
 

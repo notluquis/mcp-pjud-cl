@@ -2402,7 +2402,10 @@ def test_el_aviso_de_aporte_no_tapa_un_error_ni_gasta_su_turno(monkeypatch):
     assert servidor.URL_DE_APORTE in _texto(exitoso), "el fallo se gastó el turno del aviso"
 
 
-@pytest.mark.parametrize(("valor", "aparece"), [("1", False), ("sí", False), ("0", True)])
+@pytest.mark.parametrize(
+    ("valor", "aparece"),
+    [("1", False), ("Sí", False), ("true", False), ("0", True), ("false", True), ("no", True)],
+)
 def test_quien_ya_aporto_apaga_el_aviso(monkeypatch, valor, aparece):
     (resultado,) = _llamadas(_servidor_con_aviso(monkeypatch, valor), [{}])
 

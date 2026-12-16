@@ -1,6 +1,6 @@
 # Estadísticas de mcp-pjud-cl
 
-Foto del 2026-12-14. **Generado, no editar a mano**: lo reescribe el flujo
+Foto del 2026-12-16. **Generado, no editar a mano**: lo reescribe el flujo
 `estadisticas` cada día, y cualquier cambio se pierde en la corrida siguiente.
 
 ## Cómo leer esto antes de leerlo
@@ -29,6 +29,7 @@ Sirven para comparar un día contra otro, no para saber cuánta gente distinta h
 
 | Foto | Estrellas | Forks | Suscriptores | Incidencias abiertas |
 |---|---|---|---|---|
+| 2026-12-16 | 2 | 1 | 0 | 5 |
 | 2026-12-14 | 2 | 1 | 0 | 11 |
 | 2026-12-13 | 2 | 1 | 0 | 11 |
 | 2026-12-12 | 2 | 1 | 0 | 11 |
@@ -177,6 +178,14 @@ construirla. Es la única parte de esto que no se puede recuperar mirando despu�
 | v0.3.0 | `sbom.spdx.json` | 1 |
 | v0.3.0 | `mcp_pjud-0.3.0.tar.gz` | 1 |
 | v0.3.0 | `mcp_pjud-0.3.0-py3-none-any.whl` | 1 |
+| v0.23.0 | `sbom.spdx.json` | 1 |
+| v0.23.0 | `mcp_pjud-0.23.0.tar.gz` | 1 |
+| v0.23.0 | `mcp_pjud-0.23.0-py3-none-any.whl` | 1 |
+| v0.23.0 | `mcp-pjud-cl-0.23.0.mcpb` | 8 |
+| v0.22.0 | `sbom.spdx.json` | 1 |
+| v0.22.0 | `mcp_pjud-0.22.0.tar.gz` | 1 |
+| v0.22.0 | `mcp_pjud-0.22.0-py3-none-any.whl` | 1 |
+| v0.22.0 | `mcp-pjud-cl-0.22.0.mcpb` | 1 |
 | v0.21.0 | `sbom.spdx.json` | 1 |
 | v0.21.0 | `mcp_pjud-0.21.0.tar.gz` | 2 |
 | v0.21.0 | `mcp_pjud-0.21.0-py3-none-any.whl` | 2 |
@@ -240,7 +249,7 @@ construirla. Es la única parte de esto que no se puede recuperar mirando despu�
 
 ## De dónde llegan
 
-Acumulado de los catorce días hasta el 2026-12-14. GitHub no lo entrega por día, así
+Acumulado de los catorce días hasta el 2026-12-16. GitHub no lo entrega por día, así
 que restar dos fotos para inferirlo daría un número inventado.
 
 | Referente | Vistas | Únicas |
@@ -252,7 +261,7 @@ que restar dos fotos para inferirlo daría un número inventado.
 
 ## Qué miran
 
-Acumulado de los catorce días hasta el 2026-12-14. GitHub no lo entrega por día, así
+Acumulado de los catorce días hasta el 2026-12-16. GitHub no lo entrega por día, así
 que restar dos fotos para inferirlo daría un número inventado.
 
 | Ruta | Vistas | Únicas |

@@ -75,3 +75,15 @@ def test_una_pagina_de_error_no_se_lee_como_que_el_sitio_quito_todo(modulo, monk
     _servir(monkeypatch, "<html><body>Servicio no disponible</body></html>")
     with pytest.raises(EstructuraInesperada, match="prefijo de rutas"):
         modulo.main()
+
+
+def test_el_parametro_no_se_toma_de_la_ruta_siguiente(modulo):
+    """Una llamada sin `data` antes de otra que sí lo trae: el parámetro es de la segunda."""
+    javascript = """
+        $.ajax({ url: '../ADIR_1/civil/modal/uno.php', type: "POST" });
+        $.ajax({ url: '../ADIR_1/civil/modal/dos.php', data: { dtaDos : val } });
+    """
+    assert modulo.rutas_del_sitio(javascript) == {
+        "civil/modal/uno.php": None,
+        "civil/modal/dos.php": "dtaDos",
+    }

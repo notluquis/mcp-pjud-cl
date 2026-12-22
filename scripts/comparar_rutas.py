@@ -36,7 +36,10 @@ def rutas_del_sitio(javascript: str) -> dict[str, str | None]:
     for cruda in re.findall(r"[\w./-]+\.php", javascript):
         ruta = re.sub(r"^(?:\.\./)?(?:ADIR_\d+/)?", "", cruda)
         parametro = re.search(
-            re.escape(ruta) + r"'.{0,300}?data\s*:\s*\{\s*(\w+)", javascript, re.DOTALL
+            # Sin cruzar otro `.php`: ahí ya empezó la llamada siguiente.
+            re.escape(ruta) + r"'(?:(?!\.php).){0,300}?data\s*:\s*\{\s*(\w+)",
+            javascript,
+            re.DOTALL,
         )
         rutas[ruta] = parametro.group(1) if parametro else None
     return rutas

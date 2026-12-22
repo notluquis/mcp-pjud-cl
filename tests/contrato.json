@@ -10,7 +10,6 @@
       "description": "Las Cortes de Apelaciones con el código que las búsquedas exigen.\n\nLlamar esto ANTES de buscar por nombre, RUT o fecha en apelaciones: el parámetro `corte`\nes obligatorio ahí y su valor no aparece en ninguna otra respuesta.\n\nTambién es la forma de bajar desde una causa de la Corte Suprema a la causa apelada. El\ndetalle entrega la corte de origen por su NOMBRE, y la búsqueda pide el código: se resuelve\nacá y con él se busca por rol, indicando en `tipo` el libro que informa `causa_de_origen`.\n",
       "inputSchema": {
         "properties": {},
-        "title": "listar_cortesArguments",
         "type": "object"
       },
       "name": "listar_cortes",
@@ -19,11 +18,9 @@
           "Corte": {
             "properties": {
               "codigo": {
-                "title": "Codigo",
                 "type": "integer"
               },
               "nombre": {
-                "title": "Nombre",
                 "type": "string"
               }
             },
@@ -40,14 +37,12 @@
             "items": {
               "$ref": "#/$defs/Corte"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "listar_cortesOutput",
         "type": "object"
       },
       "title": "Listar las Cortes de Apelaciones y su código"
@@ -65,20 +60,17 @@
           "competencia": {
             "default": "civil",
             "description": "Una de: civil, cobranza, laboral, penal. Son las que se acotan por tribunal, o sea aquellas donde este listado sirve para buscar. Suprema no tiene tribunales debajo y apelaciones se acota por corte.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
             "description": "Código de la corte, el que entrega `listar_cortes`. Obligatorio: sin él habría que elegir una, y devolver los tribunales de otra jurisdicción es una lista plausible y equivocada.",
             "minimum": 1,
-            "title": "Corte",
             "type": "integer"
           }
         },
         "required": [
           "corte"
         ],
-        "title": "listar_tribunalesArguments",
         "type": "object"
       },
       "name": "listar_tribunales",
@@ -87,11 +79,9 @@
           "Tribunal": {
             "properties": {
               "codigo": {
-                "title": "Codigo",
                 "type": "integer"
               },
               "nombre": {
-                "title": "Nombre",
                 "type": "string"
               }
             },
@@ -108,14 +98,12 @@
             "items": {
               "$ref": "#/$defs/Tribunal"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "listar_tribunalesOutput",
         "type": "object"
       },
       "title": "Listar los tribunales de una corte y su código"
@@ -134,13 +122,11 @@
             "description": "Año del rol, cuatro dígitos.",
             "maximum": 2100,
             "minimum": 1900,
-            "title": "Anio",
             "type": "integer"
           },
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral, penal, suprema.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
@@ -153,26 +139,22 @@
               }
             ],
             "default": null,
-            "description": "Código de la corte. En apelaciones el mismo número de rol existe en varias, así que omitirla devuelve una causa por corte. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción.",
-            "title": "Corte"
+            "description": "Código de la corte. En apelaciones el mismo número de rol existe en varias, así que omitirla devuelve una causa por corte. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción."
           },
           "paginas": {
             "default": 10,
             "description": "Cuántas páginas de resultados recorrer como máximo. La plataforma devuelve 100 por página. Si la búsqueda excede este tope, la herramienta falla en vez de devolver una lista recortada, porque un listado truncado en silencio se leería como si no hubiera más resultados.",
             "maximum": 50,
             "minimum": 1,
-            "title": "Paginas",
             "type": "integer"
           },
           "rol": {
             "description": "Número del rol, sin la letra ni el año.",
             "minimum": 1,
-            "title": "Rol",
             "type": "integer"
           },
           "tipo": {
             "description": "Letra del rol en civil, cobranza y laboral; en civil son C, V, E, A, F o I y en cobranza A C D E J L P R y en laboral O, medidas. En apelaciones va el LIBRO en vez de una letra (por ejemplo 'Protección' o 'Exhorto'): ahí el número de rol se repite entre libros, así que sin él la consulta es ambigua y la herramienta falla en vez de abrir la causa equivocada. En penal el rol también lleva libro pero se busca por su CÓDIGO: medido, '1' es Ordinaria, y con el nombre el listado vuelve vacío. En suprema el rol no lleva nada adelante y este campo va VACÍO.",
-            "title": "Tipo",
             "type": "string"
           },
           "tribunal": {
@@ -185,8 +167,7 @@
               }
             ],
             "default": null,
-            "description": "Código del tribunal. En civil, cobranza, laboral y penal la plataforma lo acepta opcional, y un rol sin tribunal no identifica una causa: la búsqueda lo devuelve de cada juzgado que lo tenga, y en civil eso midió 43 causas de 43 personas distintas para un solo rol: omitirlo no amplía la búsqueda, la hace barrer y devuelve una causa por juzgado, cada una con sus partes. Indicarlo salvo que se quiera justamente ese barrido. En apelaciones y suprema la plataforma no lo usa.",
-            "title": "Tribunal"
+            "description": "Código del tribunal. En civil, cobranza, laboral y penal la plataforma lo acepta opcional, y un rol sin tribunal no identifica una causa: la búsqueda lo devuelve de cada juzgado que lo tenga, y en civil eso midió 43 causas de 43 personas distintas para un solo rol: omitirlo no amplía la búsqueda, la hace barrer y devuelve una causa por juzgado, cada una con sus partes. Indicarlo salvo que se quiera justamente ese barrido. En apelaciones y suprema la plataforma no lo usa."
           }
         },
         "required": [
@@ -194,7 +175,6 @@
           "rol",
           "anio"
         ],
-        "title": "buscar_causa_por_ritArguments",
         "type": "object"
       },
       "name": "buscar_causa_por_rit",
@@ -203,11 +183,9 @@
           "CausaEncontrada": {
             "properties": {
               "caratulado": {
-                "title": "Caratulado",
                 "type": "string"
               },
               "competencia": {
-                "title": "Competencia",
                 "type": "string"
               },
               "estado": {
@@ -219,19 +197,15 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Estado"
+                "default": null
               },
               "fecha_ingreso": {
-                "title": "Fecha Ingreso",
                 "type": "string"
               },
               "referencia": {
-                "title": "Referencia",
                 "type": "string"
               },
               "rol": {
-                "title": "Rol",
                 "type": "string"
               },
               "ruc": {
@@ -243,8 +217,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ruc"
+                "default": null
               },
               "tipo_recurso": {
                 "anyOf": [
@@ -255,11 +228,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Tipo Recurso"
+                "default": null
               },
               "tribunal": {
-                "title": "Tribunal",
                 "type": "string"
               },
               "ubicacion": {
@@ -271,8 +242,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ubicacion"
+                "default": null
               }
             },
             "required": [
@@ -292,14 +262,12 @@
             "items": {
               "$ref": "#/$defs/CausaEncontrada"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "buscar_causa_por_ritOutput",
         "type": "object"
       },
       "title": "Buscar causa por rol"
@@ -324,25 +292,21 @@
               }
             ],
             "default": null,
-            "description": "Año de ingreso, opcional.",
-            "title": "Anio"
+            "description": "Año de ingreso, opcional."
           },
           "apellido_materno": {
             "default": "",
             "description": "Apellido materno del litigante.",
-            "title": "Apellido Materno",
             "type": "string"
           },
           "apellido_paterno": {
             "default": "",
             "description": "Apellido paterno del litigante.",
-            "title": "Apellido Paterno",
             "type": "string"
           },
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral, penal, suprema.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
@@ -355,13 +319,11 @@
               }
             ],
             "default": null,
-            "description": "Código de la corte, para acotar la búsqueda. Obligatorio cuando la competencia es una de: apelaciones, donde la plataforma responde 'Por favor seleccione una Corte para la búsqueda'. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción.",
-            "title": "Corte"
+            "description": "Código de la corte, para acotar la búsqueda. Obligatorio cuando la competencia es una de: apelaciones, donde la plataforma responde 'Por favor seleccione una Corte para la búsqueda'. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción."
           },
           "nombre": {
             "default": "",
             "description": "Nombres del litigante.",
-            "title": "Nombre",
             "type": "string"
           },
           "paginas": {
@@ -369,7 +331,6 @@
             "description": "Cuántas páginas de resultados recorrer como máximo. La plataforma devuelve 100 por página. Si la búsqueda excede este tope, la herramienta falla en vez de devolver una lista recortada, porque un listado truncado en silencio se leería como si no hubiera más resultados.",
             "maximum": 50,
             "minimum": 1,
-            "title": "Paginas",
             "type": "integer"
           },
           "tribunal": {
@@ -382,11 +343,9 @@
               }
             ],
             "default": null,
-            "description": "Código del tribunal, para acotar la búsqueda. Obligatorio cuando la competencia es una de: civil, cobranza, laboral y penal. En apelaciones y suprema la plataforma no lo usa.",
-            "title": "Tribunal"
+            "description": "Código del tribunal, para acotar la búsqueda. Obligatorio cuando la competencia es una de: civil, cobranza, laboral y penal. En apelaciones y suprema la plataforma no lo usa."
           }
         },
-        "title": "buscar_causa_por_nombreArguments",
         "type": "object"
       },
       "name": "buscar_causa_por_nombre",
@@ -395,11 +354,9 @@
           "CausaEncontrada": {
             "properties": {
               "caratulado": {
-                "title": "Caratulado",
                 "type": "string"
               },
               "competencia": {
-                "title": "Competencia",
                 "type": "string"
               },
               "estado": {
@@ -411,19 +368,15 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Estado"
+                "default": null
               },
               "fecha_ingreso": {
-                "title": "Fecha Ingreso",
                 "type": "string"
               },
               "referencia": {
-                "title": "Referencia",
                 "type": "string"
               },
               "rol": {
-                "title": "Rol",
                 "type": "string"
               },
               "ruc": {
@@ -435,8 +388,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ruc"
+                "default": null
               },
               "tipo_recurso": {
                 "anyOf": [
@@ -447,11 +399,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Tipo Recurso"
+                "default": null
               },
               "tribunal": {
-                "title": "Tribunal",
                 "type": "string"
               },
               "ubicacion": {
@@ -463,8 +413,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ubicacion"
+                "default": null
               }
             },
             "required": [
@@ -484,14 +433,12 @@
             "items": {
               "$ref": "#/$defs/CausaEncontrada"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "buscar_causa_por_nombreOutput",
         "type": "object"
       },
       "title": "Buscar causa por nombre"
@@ -516,13 +463,11 @@
               }
             ],
             "default": null,
-            "description": "Año de ingreso, opcional.",
-            "title": "Anio"
+            "description": "Año de ingreso, opcional."
           },
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral, penal, suprema.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
@@ -535,12 +480,10 @@
               }
             ],
             "default": null,
-            "description": "Código de la corte, para acotar la búsqueda. Obligatorio cuando la competencia es una de: apelaciones, donde la plataforma responde 'Por favor seleccione una Corte para la búsqueda'. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción.",
-            "title": "Corte"
+            "description": "Código de la corte, para acotar la búsqueda. Obligatorio cuando la competencia es una de: apelaciones, donde la plataforma responde 'Por favor seleccione una Corte para la búsqueda'. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción."
           },
           "digito_verificador": {
             "description": "Dígito verificador: 0-9 o K.",
-            "title": "Digito Verificador",
             "type": "string"
           },
           "paginas": {
@@ -548,13 +491,11 @@
             "description": "Cuántas páginas de resultados recorrer como máximo. La plataforma devuelve 100 por página. Si la búsqueda excede este tope, la herramienta falla en vez de devolver una lista recortada, porque un listado truncado en silencio se leería como si no hubiera más resultados.",
             "maximum": 50,
             "minimum": 1,
-            "title": "Paginas",
             "type": "integer"
           },
           "rut": {
             "description": "RUT sin dígito verificador ni puntos.",
             "minimum": 1,
-            "title": "Rut",
             "type": "integer"
           },
           "tribunal": {
@@ -567,15 +508,13 @@
               }
             ],
             "default": null,
-            "description": "Código del tribunal, para acotar la búsqueda. Obligatorio cuando la competencia es una de: civil, cobranza, laboral y penal. En apelaciones y suprema la plataforma no lo usa.",
-            "title": "Tribunal"
+            "description": "Código del tribunal, para acotar la búsqueda. Obligatorio cuando la competencia es una de: civil, cobranza, laboral y penal. En apelaciones y suprema la plataforma no lo usa."
           }
         },
         "required": [
           "rut",
           "digito_verificador"
         ],
-        "title": "buscar_causa_por_rut_juridicaArguments",
         "type": "object"
       },
       "name": "buscar_causa_por_rut_juridica",
@@ -584,11 +523,9 @@
           "CausaEncontrada": {
             "properties": {
               "caratulado": {
-                "title": "Caratulado",
                 "type": "string"
               },
               "competencia": {
-                "title": "Competencia",
                 "type": "string"
               },
               "estado": {
@@ -600,19 +537,15 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Estado"
+                "default": null
               },
               "fecha_ingreso": {
-                "title": "Fecha Ingreso",
                 "type": "string"
               },
               "referencia": {
-                "title": "Referencia",
                 "type": "string"
               },
               "rol": {
-                "title": "Rol",
                 "type": "string"
               },
               "ruc": {
@@ -624,8 +557,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ruc"
+                "default": null
               },
               "tipo_recurso": {
                 "anyOf": [
@@ -636,11 +568,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Tipo Recurso"
+                "default": null
               },
               "tribunal": {
-                "title": "Tribunal",
                 "type": "string"
               },
               "ubicacion": {
@@ -652,8 +582,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ubicacion"
+                "default": null
               }
             },
             "required": [
@@ -673,14 +602,12 @@
             "items": {
               "$ref": "#/$defs/CausaEncontrada"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "buscar_causa_por_rut_juridicaOutput",
         "type": "object"
       },
       "title": "Buscar causa por RUT de empresa"
@@ -698,7 +625,6 @@
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral, penal, suprema.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
@@ -711,17 +637,14 @@
               }
             ],
             "default": null,
-            "description": "Código de la corte, para acotar la búsqueda. Obligatorio cuando la competencia es una de: apelaciones, donde la plataforma responde 'Por favor seleccione una Corte para la búsqueda'. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción.",
-            "title": "Corte"
+            "description": "Código de la corte, para acotar la búsqueda. Obligatorio cuando la competencia es una de: apelaciones, donde la plataforma responde 'Por favor seleccione una Corte para la búsqueda'. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción."
           },
           "desde": {
             "description": "Fecha inicial del rango, DD/MM/AAAA.",
-            "title": "Desde",
             "type": "string"
           },
           "hasta": {
             "description": "Fecha final del rango, DD/MM/AAAA.",
-            "title": "Hasta",
             "type": "string"
           },
           "paginas": {
@@ -729,7 +652,6 @@
             "description": "Cuántas páginas de resultados recorrer como máximo. La plataforma devuelve 100 por página. Si la búsqueda excede este tope, la herramienta falla en vez de devolver una lista recortada, porque un listado truncado en silencio se leería como si no hubiera más resultados.",
             "maximum": 50,
             "minimum": 1,
-            "title": "Paginas",
             "type": "integer"
           },
           "tribunal": {
@@ -742,15 +664,13 @@
               }
             ],
             "default": null,
-            "description": "Código del tribunal, para acotar la búsqueda. Obligatorio cuando la competencia es una de: civil, cobranza, laboral y penal. En apelaciones y suprema la plataforma no lo usa.",
-            "title": "Tribunal"
+            "description": "Código del tribunal, para acotar la búsqueda. Obligatorio cuando la competencia es una de: civil, cobranza, laboral y penal. En apelaciones y suprema la plataforma no lo usa."
           }
         },
         "required": [
           "desde",
           "hasta"
         ],
-        "title": "buscar_causa_por_fechaArguments",
         "type": "object"
       },
       "name": "buscar_causa_por_fecha",
@@ -759,11 +679,9 @@
           "CausaEncontrada": {
             "properties": {
               "caratulado": {
-                "title": "Caratulado",
                 "type": "string"
               },
               "competencia": {
-                "title": "Competencia",
                 "type": "string"
               },
               "estado": {
@@ -775,19 +693,15 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Estado"
+                "default": null
               },
               "fecha_ingreso": {
-                "title": "Fecha Ingreso",
                 "type": "string"
               },
               "referencia": {
-                "title": "Referencia",
                 "type": "string"
               },
               "rol": {
-                "title": "Rol",
                 "type": "string"
               },
               "ruc": {
@@ -799,8 +713,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ruc"
+                "default": null
               },
               "tipo_recurso": {
                 "anyOf": [
@@ -811,11 +724,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Tipo Recurso"
+                "default": null
               },
               "tribunal": {
-                "title": "Tribunal",
                 "type": "string"
               },
               "ubicacion": {
@@ -827,8 +738,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Ubicacion"
+                "default": null
               }
             },
             "required": [
@@ -848,14 +758,12 @@
             "items": {
               "$ref": "#/$defs/CausaEncontrada"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "buscar_causa_por_fechaOutput",
         "type": "object"
       },
       "title": "Buscar causas por fecha de ingreso"
@@ -874,13 +782,11 @@
             "description": "Año del rol, cuatro dígitos.",
             "maximum": 2100,
             "minimum": 1900,
-            "title": "Anio",
             "type": "integer"
           },
           "competencia": {
             "default": "civil",
             "description": "Una de: civil. Sólo esas publican las actuaciones del ministro de fe en la tabla de Historia. En cobranza el sitio las rotula en la Historia pero SIN la fecha en que se practicaron, así que no sirven para computar un plazo y esta herramienta no las ofrece; el panel `diligencias` de `obtener_detalle_causa` es otra cosa y puede venir vacío en una causa que sí tuvo diligencias. En las demás no existen.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
@@ -893,18 +799,15 @@
               }
             ],
             "default": null,
-            "description": "Código de la corte. Esta herramienta devuelve UNA causa, así que la corte no acota nada: la identifica. En apelaciones el mismo rol y el mismo libro existen en varias cortes, y sin ella la llamada falla por ambigüedad. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción.",
-            "title": "Corte"
+            "description": "Código de la corte. Esta herramienta devuelve UNA causa, así que la corte no acota nada: la identifica. En apelaciones el mismo rol y el mismo libro existen en varias cortes, y sin ella la llamada falla por ambigüedad. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción."
           },
           "rol": {
             "description": "Número del rol, sin la letra ni el año.",
             "minimum": 1,
-            "title": "Rol",
             "type": "integer"
           },
           "tipo": {
             "description": "Letra del rol en civil, cobranza y laboral; en civil son C, V, E, A, F o I y en cobranza A C D E J L P R y en laboral O, medidas. En apelaciones va el LIBRO en vez de una letra (por ejemplo 'Protección' o 'Exhorto'): ahí el número de rol se repite entre libros, así que sin él la consulta es ambigua y la herramienta falla en vez de abrir la causa equivocada. En penal el rol también lleva libro pero se busca por su CÓDIGO: medido, '1' es Ordinaria, y con el nombre el listado vuelve vacío. En suprema el rol no lleva nada adelante y este campo va VACÍO.",
-            "title": "Tipo",
             "type": "string"
           },
           "tribunal": {
@@ -917,8 +820,7 @@
               }
             ],
             "default": null,
-            "description": "Código del tribunal. Esta herramienta devuelve UNA causa, así que el tribunal no acota nada: la identifica. En civil, cobranza, laboral y penal, donde un rol sin tribunal no identifica una causa: la búsqueda lo devuelve de cada juzgado que lo tenga, y en civil eso midió 43 causas de 43 personas distintas para un solo rol, sin él la llamada falla por ambigüedad en vez de abrir la causa de otra persona. En apelaciones eso lo hace `corte`, y en suprema no hace falta ninguno de los dos.",
-            "title": "Tribunal"
+            "description": "Código del tribunal. Esta herramienta devuelve UNA causa, así que el tribunal no acota nada: la identifica. En civil, cobranza, laboral y penal, donde un rol sin tribunal no identifica una causa: la búsqueda lo devuelve de cada juzgado que lo tenga, y en civil eso midió 43 causas de 43 personas distintas para un solo rol, sin él la llamada falla por ambigüedad en vez de abrir la causa de otra persona. En apelaciones eso lo hace `corte`, y en suprema no hace falta ninguno de los dos."
           }
         },
         "required": [
@@ -926,7 +828,6 @@
           "rol",
           "anio"
         ],
-        "title": "obtener_actuaciones_receptorArguments",
         "type": "object"
       },
       "name": "obtener_actuaciones_receptor",
@@ -943,8 +844,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Anexo Referencia"
+                "default": null
               },
               "anexo_ruta": {
                 "anyOf": [
@@ -955,8 +855,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Anexo Ruta"
+                "default": null
               },
               "anio_tramite": {
                 "anyOf": [
@@ -967,8 +866,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Anio Tramite"
+                "default": null
               },
               "correlativo": {
                 "anyOf": [
@@ -979,16 +877,13 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Correlativo"
+                "default": null
               },
               "cuaderno": {
                 "default": "",
-                "title": "Cuaderno",
                 "type": "string"
               },
               "desc_tramite": {
-                "title": "Desc Tramite",
                 "type": "string"
               },
               "discrepancia_fechas": {
@@ -1000,8 +895,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Discrepancia Fechas"
+                "default": null
               },
               "documento_referencia": {
                 "anyOf": [
@@ -1012,8 +906,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Documento Referencia"
+                "default": null
               },
               "documento_ruta": {
                 "anyOf": [
@@ -1024,8 +917,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Documento Ruta"
+                "default": null
               },
               "estado": {
                 "anyOf": [
@@ -1036,8 +928,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Estado"
+                "default": null
               },
               "estado_firma": {
                 "anyOf": [
@@ -1048,11 +939,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Estado Firma"
+                "default": null
               },
               "etapa": {
-                "title": "Etapa",
                 "type": "string"
               },
               "fecha_diligencia": {
@@ -1065,8 +954,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Fecha Diligencia"
+                "default": null
               },
               "fecha_registro": {
                 "anyOf": [
@@ -1078,8 +966,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Fecha Registro"
+                "default": null
               },
               "foja": {
                 "anyOf": [
@@ -1090,11 +977,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Foja"
+                "default": null
               },
               "folio": {
-                "title": "Folio",
                 "type": "string"
               },
               "georreferencia_referencia": {
@@ -1106,11 +991,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Georreferencia Referencia"
+                "default": null
               },
               "georreferenciado": {
-                "title": "Georreferenciado",
                 "type": "boolean"
               },
               "hora_diligencia": {
@@ -1123,8 +1006,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Hora Diligencia"
+                "default": null
               },
               "sala": {
                 "anyOf": [
@@ -1135,20 +1017,16 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Sala"
+                "default": null
               },
               "tiene_anexo": {
                 "default": false,
-                "title": "Tiene Anexo",
                 "type": "boolean"
               },
               "tiene_documento": {
-                "title": "Tiene Documento",
                 "type": "boolean"
               },
               "tramite": {
-                "title": "Tramite",
                 "type": "string"
               }
             },
@@ -1169,14 +1047,12 @@
             "items": {
               "$ref": "#/$defs/Actuacion"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "obtener_actuaciones_receptorOutput",
         "type": "object"
       },
       "title": "Actuaciones del receptor"
@@ -1195,13 +1071,11 @@
             "description": "Año del rol, cuatro dígitos.",
             "maximum": 2100,
             "minimum": 1900,
-            "title": "Anio",
             "type": "integer"
           },
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral, suprema. Son aquellas con al menos un panel del detalle medido contra una respuesta real.",
-            "title": "Competencia",
             "type": "string"
           },
           "corte": {
@@ -1214,18 +1088,15 @@
               }
             ],
             "default": null,
-            "description": "Código de la corte. Esta herramienta devuelve UNA causa, así que la corte no acota nada: la identifica. En apelaciones el mismo rol y el mismo libro existen en varias cortes, y sin ella la llamada falla por ambigüedad. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción.",
-            "title": "Corte"
+            "description": "Código de la corte. Esta herramienta devuelve UNA causa, así que la corte no acota nada: la identifica. En apelaciones el mismo rol y el mismo libro existen en varias cortes, y sin ella la llamada falla por ambigüedad. En el resto, OMITIR salvo certeza: fijarla produce falsos negativos, porque excluye causas radicadas en otra jurisdicción."
           },
           "rol": {
             "description": "Número del rol, sin la letra ni el año.",
             "minimum": 1,
-            "title": "Rol",
             "type": "integer"
           },
           "tipo": {
             "description": "Letra del rol en civil, cobranza y laboral; en civil son C, V, E, A, F o I y en cobranza A C D E J L P R y en laboral O, medidas. En apelaciones va el LIBRO en vez de una letra (por ejemplo 'Protección' o 'Exhorto'): ahí el número de rol se repite entre libros, así que sin él la consulta es ambigua y la herramienta falla en vez de abrir la causa equivocada. En penal el rol también lleva libro pero se busca por su CÓDIGO: medido, '1' es Ordinaria, y con el nombre el listado vuelve vacío. En suprema el rol no lleva nada adelante y este campo va VACÍO.",
-            "title": "Tipo",
             "type": "string"
           },
           "tribunal": {
@@ -1238,8 +1109,7 @@
               }
             ],
             "default": null,
-            "description": "Código del tribunal. Esta herramienta devuelve UNA causa, así que el tribunal no acota nada: la identifica. En civil, cobranza, laboral y penal, donde un rol sin tribunal no identifica una causa: la búsqueda lo devuelve de cada juzgado que lo tenga, y en civil eso midió 43 causas de 43 personas distintas para un solo rol, sin él la llamada falla por ambigüedad en vez de abrir la causa de otra persona. En apelaciones eso lo hace `corte`, y en suprema no hace falta ninguno de los dos.",
-            "title": "Tribunal"
+            "description": "Código del tribunal. Esta herramienta devuelve UNA causa, así que el tribunal no acota nada: la identifica. En civil, cobranza, laboral y penal, donde un rol sin tribunal no identifica una causa: la búsqueda lo devuelve de cada juzgado que lo tenga, y en civil eso midió 43 causas de 43 personas distintas para un solo rol, sin él la llamada falla por ambigüedad en vez de abrir la causa de otra persona. En apelaciones eso lo hace `corte`, y en suprema no hace falta ninguno de los dos."
           }
         },
         "required": [
@@ -1247,7 +1117,6 @@
           "rol",
           "anio"
         ],
-        "title": "obtener_detalle_causaArguments",
         "type": "object"
       },
       "name": "obtener_detalle_causa",
@@ -1266,7 +1135,6 @@
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral, suprema. Son aquellas cuyo detalle publica documentos descargables. La competencia elige bajo qué módulo del sitio cuelga la ruta, así que tiene que ser la MISMA con que se leyó la actuación.",
-            "title": "Competencia",
             "type": "string"
           },
           "desde_pagina": {
@@ -1280,17 +1148,14 @@
               }
             ],
             "default": null,
-            "description": "Desde qué página entregar el texto, contando desde 1. Sólo hace falta cuando el texto completo no cabe en una respuesta: ahí la herramienta lo dice y con esto se pide por tramos. La respuesta indica con qué página seguir.",
-            "title": "Desde Pagina"
+            "description": "Desde qué página entregar el texto, contando desde 1. Sólo hace falta cuando el texto completo no cabe en una respuesta: ahí la herramienta lo dice y con esto se pide por tramos. La respuesta indica con qué página seguir."
           },
           "documento_referencia": {
             "description": "El campo `documento_referencia` de la actuación, tal cual. CADUCA: su JWT declara durar 60 minutos. La plataforma la emite al dibujar el detalle y es un token firmado, no un identificador de sesión: está medido que sirve desde otra sesión. Una guardada de antes no devuelve 'no existe', devuelve otra cosa. Si la herramienta responde que lo recibido no es un PDF, volver a pedir el detalle de la causa y usar la referencia nueva.",
-            "title": "Documento Referencia",
             "type": "string"
           },
           "documento_ruta": {
             "description": "El campo `documento_ruta` de la actuación, tal cual. Sólo se aceptan las rutas que el detalle de cada competencia emite: apelaciones (anexoDocRecursoApelaciones.php, docCausaApelaciones.php, newebookapelaciones.php); civil (anexoDocCivil.php, docCertificadoDemanda.php, docCertificadoEscrito.php, docu.php, docuN.php, docuS.php, newebookcivil.php); cobranza (docCertificadoEscrito.php, docDemandaCobranza.php, docLiquidacionCobranza.php, docOficioCobranza.php, docuCobranza.php, newebookcobranza.php); laboral (docAnexoLaboral.php, docCertificadoDemanda.php, docCertificadoEscrito.php, docDiligenciaIdaLaboral.php, docDiligenciaVueltaLaboral.php, docReformadoEscritoLaboral.php, docReformadoLaboral.php, newebooklaboral.php); suprema (docCausaSuprema.php, docEscritosSuprema.php, newebooksuprema.php). Una ruta libre convertiría esto en un proxy contra cualquier página del sitio y por eso se rechaza.\n\nCuando la actuación trae `documento_ruta` en nulo, el sitio abre ese documento con un modal de JavaScript y a qué endpoint llama no está medido: ese documento todavía no se puede pedir, y no hay ruta que inventarle.",
-            "title": "Documento Ruta",
             "type": "string"
           }
         },
@@ -1298,7 +1163,6 @@
           "documento_ruta",
           "documento_referencia"
         ],
-        "title": "obtener_documentoArguments",
         "type": "object"
       },
       "name": "obtener_documento",
@@ -1317,26 +1181,22 @@
           "competencia": {
             "default": "civil",
             "description": "Una de: apelaciones, civil, cobranza, laboral. Son las que publican la columna de georreferencia en su tabla de Historia. Suprema no la publica.",
-            "title": "Competencia",
             "type": "string"
           },
           "georreferencia_referencia": {
             "description": "Lo entrega cada actuación en `georreferencia_referencia`. Cuando esa viene nula, la actuación no ofrece georreferencia y no hay nada que pedir.",
-            "title": "Georreferencia Referencia",
             "type": "string"
           }
         },
         "required": [
           "georreferencia_referencia"
         ],
-        "title": "obtener_georreferenciaArguments",
         "type": "object"
       },
       "name": "obtener_georreferencia",
       "outputSchema": {
         "properties": {
           "existe": {
-            "title": "Existe",
             "type": "boolean"
           },
           "fecha_dispositivo": {
@@ -1349,8 +1209,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Fecha Dispositivo"
+            "default": null
           },
           "hora_dispositivo": {
             "anyOf": [
@@ -1362,8 +1221,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Hora Dispositivo"
+            "default": null
           },
           "intentos": {
             "anyOf": [
@@ -1374,8 +1232,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Intentos"
+            "default": null
           },
           "latitud": {
             "anyOf": [
@@ -1386,8 +1243,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Latitud"
+            "default": null
           },
           "longitud": {
             "anyOf": [
@@ -1398,8 +1254,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Longitud"
+            "default": null
           },
           "precision_metros": {
             "anyOf": [
@@ -1410,8 +1265,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Precision Metros"
+            "default": null
           }
         },
         "required": [
@@ -1434,18 +1288,15 @@
         "properties": {
           "anexo_referencia": {
             "description": "Lo entrega cada actuación en `anexo_referencia`. Cuando esa viene nula, o el folio no ofrece anexos, o su panel no está medido.",
-            "title": "Anexo Referencia",
             "type": "string"
           },
           "anexo_ruta": {
             "description": "Lo entrega cada actuación en `anexo_ruta`, y se usa TAL CUAL. Una misma competencia abre paneles distintos según el trámite: civil tiene dos, con parámetros distintos.",
-            "title": "Anexo Ruta",
             "type": "string"
           },
           "competencia": {
             "default": "civil",
             "description": "Una de: civil, laboral, suprema. Son aquellas cuya ruta de anexos está verificada contra la plataforma. Las demás publican la columna `Anexo` y su ruta no está medida, así que se rechazan por no verificadas.",
-            "title": "Competencia",
             "type": "string"
           }
         },
@@ -1453,7 +1304,6 @@
           "anexo_ruta",
           "anexo_referencia"
         ],
-        "title": "obtener_anexos_escritoArguments",
         "type": "object"
       },
       "name": "obtener_anexos_escrito",
@@ -1470,12 +1320,10 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Cantidad"
+                "default": null
               },
               "descripcion": {
                 "default": "",
-                "title": "Descripcion",
                 "type": "string"
               },
               "documento_fisico": {
@@ -1487,8 +1335,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Documento Fisico"
+                "default": null
               },
               "documento_referencia": {
                 "anyOf": [
@@ -1499,8 +1346,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Documento Referencia"
+                "default": null
               },
               "documento_ruta": {
                 "anyOf": [
@@ -1511,8 +1357,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Documento Ruta"
+                "default": null
               },
               "fecha": {
                 "anyOf": [
@@ -1524,8 +1369,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Fecha"
+                "default": null
               },
               "folio": {
                 "anyOf": [
@@ -1536,8 +1380,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Folio"
+                "default": null
               },
               "tipo": {
                 "anyOf": [
@@ -1548,8 +1391,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Tipo"
+                "default": null
               }
             },
             "title": "Anexo",
@@ -1561,14 +1403,12 @@
             "items": {
               "$ref": "#/$defs/Anexo"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "obtener_anexos_escritoOutput",
         "type": "object"
       },
       "title": "Documentos que acompañan a un escrito"
@@ -1585,14 +1425,12 @@
         "properties": {
           "audio_referencia": {
             "description": "Lo entrega `obtener_detalle_causa` en `audio_referencia`. Cuando esa viene nula, la causa no ofrece grabación o su competencia no está medida.",
-            "title": "Audio Referencia",
             "type": "string"
           }
         },
         "required": [
           "audio_referencia"
         ],
-        "title": "listar_audios_audienciaArguments",
         "type": "object"
       },
       "name": "listar_audios_audiencia",
@@ -1601,11 +1439,9 @@
           "AudioAudiencia": {
             "properties": {
               "archivo": {
-                "title": "Archivo",
                 "type": "string"
               },
               "descarga_url": {
-                "title": "Descarga Url",
                 "type": "string"
               },
               "fecha": {
@@ -1618,11 +1454,9 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Fecha"
+                "default": null
               },
               "numero": {
-                "title": "Numero",
                 "type": "string"
               }
             },
@@ -1640,14 +1474,12 @@
             "items": {
               "$ref": "#/$defs/AudioAudiencia"
             },
-            "title": "Result",
             "type": "array"
           }
         },
         "required": [
           "result"
         ],
-        "title": "listar_audios_audienciaOutput",
         "type": "object"
       },
       "title": "Qué audios de audiencia tiene la causa"
@@ -1674,32 +1506,27 @@
               }
             ],
             "default": null,
-            "description": "Año del rol.",
-            "title": "Anio"
+            "description": "Año del rol."
           },
           "buscador": {
             "default": "suprema",
             "description": "Cuál de los buscadores de fallos consultar. Se aceptan: apelaciones, civiles, cobranza, familia, laborales, salud, suprema. En `laborales` el origen es un juzgado y no una corte.",
-            "title": "Buscador",
             "type": "string"
           },
           "desde": {
             "default": "",
             "description": "Fecha inicial, AAAA-MM-DD. Es el formato que el buscador acepta: medido, con DD/MM/AAAA responde un error y ninguna sentencia.",
-            "title": "Desde",
             "type": "string"
           },
           "desplazamiento": {
             "default": 0,
             "description": "Desde qué coincidencia empezar. Cero es la primera. Para la página siguiente: `desplazamiento + filas`.\n\nPedir más allá de `visibles` devuelve una lista VACÍA, no un error, así que una página vacía acá significa que se pasó del final y no que no haya coincidencias.",
             "minimum": 0,
-            "title": "Desplazamiento",
             "type": "integer"
           },
           "excluir": {
             "default": "",
             "description": "Palabras que NO deben aparecer.",
-            "title": "Excluir",
             "type": "string"
           },
           "facetas": {
@@ -1718,27 +1545,23 @@
               }
             ],
             "default": null,
-            "description": "Con qué acotar, de nombre de faceta a los valores que se aceptan. Los valores hay que COPIARLOS de `facetas` de ESTA MISMA búsqueda sin filtrar, no de otra: el mismo campo publica valores que conviven y sólo aparecen si algo los trae ('ACOGE,UNIFICACIÓN DE JURISPRUDENCIA' y el mismo con '(M)' son dos valores distintos). Y con su ortografía: 'C.A. de Valparaiso' sin tilde, un libro como 'PROTECCIN'.\n\nUn valor que no calza no da error EN LA PLATAFORMA, devuelve cero: por eso esta herramienta se detiene en vez de entregar la lista vacía, que se leería como que la sentencia no existe. 'SIN INFORMACION' es un valor más y filtra igual. Cada buscador declara sus facetas y pedir una que no declara falla antes de buscar.",
-            "title": "Facetas"
+            "description": "Con qué acotar, de nombre de faceta a los valores que se aceptan. Los valores hay que COPIARLOS de `facetas` de ESTA MISMA búsqueda sin filtrar, no de otra: el mismo campo publica valores que conviven y sólo aparecen si algo los trae ('ACOGE,UNIFICACIÓN DE JURISPRUDENCIA' y el mismo con '(M)' son dos valores distintos). Y con su ortografía: 'C.A. de Valparaiso' sin tilde, un libro como 'PROTECCIN'.\n\nUn valor que no calza no da error EN LA PLATAFORMA, devuelve cero: por eso esta herramienta se detiene en vez de entregar la lista vacía, que se leería como que la sentencia no existe. 'SIN INFORMACION' es un valor más y filtra igual. Cada buscador declara sus facetas y pedir una que no declara falla antes de buscar."
           },
           "filas": {
             "default": 10,
             "description": "Cuántas sentencias traer.",
             "maximum": 250,
             "minimum": 1,
-            "title": "Filas",
             "type": "integer"
           },
           "hasta": {
             "default": "",
             "description": "Fecha final, AAAA-MM-DD, igual que `desde`.",
-            "title": "Hasta",
             "type": "string"
           },
           "literal": {
             "default": "",
             "description": "Frase exacta.",
-            "title": "Literal",
             "type": "string"
           },
           "rol": {
@@ -1752,17 +1575,14 @@
               }
             ],
             "default": null,
-            "description": "Rol de la causa en el buscador elegido, sin el año.",
-            "title": "Rol"
+            "description": "Rol de la causa en el buscador elegido, sin el año."
           },
           "todas": {
             "default": "",
             "description": "Texto libre: deben aparecer todas estas palabras.",
-            "title": "Todas",
             "type": "string"
           }
         },
-        "title": "buscar_jurisprudenciaArguments",
         "type": "object"
       },
       "name": "buscar_jurisprudencia",
@@ -1771,19 +1591,15 @@
           "Sentencia": {
             "properties": {
               "anonimizada": {
-                "title": "Anonimizada",
                 "type": "boolean"
               },
               "caratulado": {
-                "title": "Caratulado",
                 "type": "string"
               },
               "condicion_publicacion": {
-                "title": "Condicion Publicacion",
                 "type": "string"
               },
               "corte_origen": {
-                "title": "Corte Origen",
                 "type": "string"
               },
               "fecha_sentencia": {
@@ -1795,8 +1611,7 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Fecha Sentencia"
+                ]
               },
               "ministros": {
                 "anyOf": [
@@ -1809,8 +1624,7 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Ministros"
+                ]
               },
               "paginas": {
                 "anyOf": [
@@ -1821,8 +1635,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Paginas"
+                "default": null
               },
               "palabras": {
                 "anyOf": [
@@ -1833,8 +1646,7 @@
                     "type": "null"
                   }
                 ],
-                "default": null,
-                "title": "Palabras"
+                "default": null
               },
               "redactor": {
                 "anyOf": [
@@ -1844,8 +1656,7 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Redactor"
+                ]
               },
               "resultado_recurso": {
                 "anyOf": [
@@ -1855,11 +1666,9 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Resultado Recurso"
+                ]
               },
               "rol": {
-                "title": "Rol",
                 "type": "string"
               },
               "rol_corte_apelaciones": {
@@ -1870,8 +1679,7 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Rol Corte Apelaciones"
+                ]
               },
               "sala": {
                 "anyOf": [
@@ -1881,12 +1689,10 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Sala"
+                ]
               },
               "texto_preview": {
                 "default": "",
-                "title": "Texto Preview",
                 "type": "string"
               },
               "tipo_recurso": {
@@ -1897,11 +1703,9 @@
                   {
                     "type": "null"
                   }
-                ],
-                "title": "Tipo Recurso"
+                ]
               },
               "url": {
-                "title": "Url",
                 "type": "string"
               }
             },
@@ -1933,8 +1737,7 @@
               {
                 "type": "null"
               }
-            ],
-            "title": "Coincidencias"
+            ]
           },
           "condiciones_de_publicacion": {
             "anyOf": [
@@ -1947,12 +1750,10 @@
               {
                 "type": "null"
               }
-            ],
-            "title": "Condiciones De Publicacion"
+            ]
           },
           "desplazamiento": {
             "default": 0,
-            "title": "Desplazamiento",
             "type": "integer"
           },
           "facetas": {
@@ -1970,11 +1771,9 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Facetas"
+            "default": null
           },
           "no_entregadas": {
-            "title": "No Entregadas",
             "type": "integer"
           },
           "ocultas": {
@@ -1985,18 +1784,15 @@
               {
                 "type": "null"
               }
-            ],
-            "title": "Ocultas"
+            ]
           },
           "sentencias": {
             "items": {
               "$ref": "#/$defs/Sentencia"
             },
-            "title": "Sentencias",
             "type": "array"
           },
           "visibles": {
-            "title": "Visibles",
             "type": "integer"
           }
         },
@@ -2027,13 +1823,11 @@
             "description": "Año del rol.",
             "maximum": 2100,
             "minimum": 1900,
-            "title": "Anio",
             "type": "integer"
           },
           "buscador": {
             "default": "suprema",
             "description": "Uno de: apelaciones, civiles, cobranza, familia, laborales, salud, suprema.",
-            "title": "Buscador",
             "type": "string"
           },
           "cual": {
@@ -2047,13 +1841,11 @@
               }
             ],
             "default": null,
-            "description": "Cuál de las sentencias del rol, empezando en 1. Sólo hace falta cuando el rol trae más de una: ahí la herramienta se detiene, las enumera con lo que ese buscador publique de cada una, y hay que elegir.\n\nEl número sale de esa ENUMERACIÓN y NO de una regla sobre el orden: está medido que el orden NO es estable, en un rol la de reemplazo llega primera y en otro segunda. En apelaciones, salud y suprema, que publican el resultado, la que dice SENTENCIA DE REEMPLAZO confirma en una línea y la otra trae el razonamiento; en el resto la enumeración distingue por caratulado y fecha, que es lo que esos buscadores publican.",
-            "title": "Cual"
+            "description": "Cuál de las sentencias del rol, empezando en 1. Sólo hace falta cuando el rol trae más de una: ahí la herramienta se detiene, las enumera con lo que ese buscador publique de cada una, y hay que elegir.\n\nEl número sale de esa ENUMERACIÓN y NO de una regla sobre el orden: está medido que el orden NO es estable, en un rol la de reemplazo llega primera y en otro segunda. En apelaciones, salud y suprema, que publican el resultado, la que dice SENTENCIA DE REEMPLAZO confirma en una línea y la otra trae el razonamiento; en el resto la enumeración distingue por caratulado y fecha, que es lo que esos buscadores publican."
           },
           "rol": {
             "description": "Rol de la sentencia, sin el año.",
             "minimum": 1,
-            "title": "Rol",
             "type": "integer"
           }
         },
@@ -2061,18 +1853,15 @@
           "rol",
           "anio"
         ],
-        "title": "obtener_texto_sentenciaArguments",
         "type": "object"
       },
       "name": "obtener_texto_sentencia",
       "outputSchema": {
         "properties": {
           "anonimizada": {
-            "title": "Anonimizada",
             "type": "boolean"
           },
           "fuente": {
-            "title": "Fuente",
             "type": "string"
           },
           "paginas": {
@@ -2084,8 +1873,7 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Paginas"
+            "default": null
           },
           "palabras": {
             "anyOf": [
@@ -2096,15 +1884,12 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Palabras"
+            "default": null
           },
           "rol": {
-            "title": "Rol",
             "type": "string"
           },
           "texto": {
-            "title": "Texto",
             "type": "string"
           }
         },

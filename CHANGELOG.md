@@ -16,6 +16,11 @@ tercero que puede cambiar cualquier día. Prometer estabilidad sería mentir.
 
 ## [No publicado]
 
+### Cambiado
+
+- Con `mcp` 2.4 las respuestas viajan como JSON sin sangría y el catálogo sin los títulos que el
+  SDK generaba. Los datos y los nombres de campo son los mismos.
+
 ## [0.23.0] - 2026-12-15
 
 ### Agregado

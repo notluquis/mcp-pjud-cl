@@ -34,6 +34,7 @@ cubren:
 import asyncio
 import base64
 import itertools
+import json
 import re
 import traceback
 from collections.abc import Callable, Iterator
@@ -542,7 +543,10 @@ def test_el_poder_del_abogado_llega_al_texto_que_lee_el_modelo(
     )
     assert not resultado.is_error, _texto(resultado)
     texto = _texto(resultado)
-    assert '"poder": "Poder Amplio con Limitaciones"' in texto, texto[:2000]
+    # Se lee el JSON y no se busca el literal: `mcp` 2.4 dejó de sangrar el texto, y un espacio
+    # de más o de menos no cambia lo que el modelo recibe.
+    poderes = {p.get("poder") for p in json.loads(texto)["litigantes"]}
+    assert "Poder Amplio con Limitaciones" in poderes, texto[:2000]
     assert "CINCO (Poder" not in texto
 
 

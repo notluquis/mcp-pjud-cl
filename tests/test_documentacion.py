@@ -19,6 +19,7 @@ import ast
 import asyncio
 import base64
 import contextlib
+import importlib.util
 import json
 import os
 import re
@@ -44,6 +45,7 @@ from mcp_pjud.client import (
     DOCUMENTOS,
     DOCUMENTOS_EJECUTADAS,
     EL_ROL_NO_BASTA,
+    GEORREFERENCIA,
     INTERVALO_MINIMO,
     MODULOS,
     RAFAGA_MAXIMA,
@@ -677,7 +679,6 @@ def test_el_servidor_se_registra_con_el_mismo_nombre_en_todas_las_guias():
     # Se carga por ruta y no con un `import`: `docs/` no es un paquete, así que el chequeador
     # de tipos no puede resolverlo y la corrida de CI se cae por algo que en ejecución anda.
     # Es el mismo mecanismo con que este archivo carga `docs/conf.py`.
-    import importlib.util
 
     spec = importlib.util.spec_from_file_location("_bloques", RAIZ / "docs" / "_bloques.py")
     assert spec is not None
@@ -1829,7 +1830,68 @@ def test_el_estado_declarado_es_el_que_el_codigo_hace():
     }
 
 
-def test_la_pagina_de_verificacion_publica_las_dos_tablas_de_estado():
+def _comparar_rutas():
+    """El script que compara contra el sitio de hoy: las dos lecturas tienen que ser la misma."""
+    ubicacion = importlib.util.spec_from_file_location(
+        "_comparar_rutas", RAIZ / "scripts" / "comparar_rutas.py"
+    )
+    assert ubicacion is not None
+    assert ubicacion.loader is not None
+    modulo = importlib.util.module_from_spec(ubicacion)
+    ubicacion.loader.exec_module(modulo)
+    return modulo
+
+
+def test_toda_ruta_del_sitio_tiene_estado_y_es_el_que_el_codigo_hace():
+    """Trece rutas no figuraban ni en el código ni en la documentación, y una ruta sin estado
+    no se distingue de una que nadie vio.
+
+    En las dos direcciones: una ruta nueva en la fixture exige decidir su estado, y una que el
+    sitio dejó de nombrar no puede quedar declarada. Y `expuesto` sale de lo que el cliente
+    pide, no de lo que alguien escribió.
+    """
+    declaradas = yaml.safe_load(_texto(RAIZ / "docs" / "estado-de-verificacion.yml"))["rutas"]
+    nombres = [e["nombre"] for e in declaradas]
+    assert len(nombres) == len(set(nombres)), "hay una ruta declarada dos veces"
+
+    sitio = _comparar_rutas().rutas_del_sitio(
+        _texto(RAIZ / "tests" / "fixtures" / "consultaUnificada.html")
+    )
+    assert set(nombres) == set(sitio), (
+        f"sin estado: {sorted(set(sitio) - set(nombres))}; "
+        f"declaradas y el sitio no las nombra: {sorted(set(nombres) - set(sitio))}"
+    )
+
+    con_detalle = {n for n in MODULOS if COMPETENCIAS[n].historia is not None}
+    pedidas = (
+        {
+            f"{m}/consulta{tipo}{m.capitalize()}.php"
+            for m in MODULOS
+            for tipo in ("Rit", "Nombre", "Juridica", "Fecha")
+        }
+        | {f"{m}/modal/causa{m.capitalize()}.php" for m in con_detalle}
+        | {f"{m}/modal/{panel}" for m, paneles in ANEXOS.items() for panel in paneles}
+        | set(GEORREFERENCIA.values())
+        | {AUDIO_RUTA, "combosJSON/leeCorte.php", "combosJSON/leeTrib.php"}
+    )
+    expuestas = {e["nombre"] for e in declaradas if e["estado"] == "expuesto"}
+    assert expuestas == pedidas, (
+        f"el estado y el cliente no coinciden en {sorted(expuestas ^ pedidas)}"
+    )
+
+    for e in declaradas:
+        if e["estado"] == "expuesto":
+            continue
+        assert e.get("razon"), f"{e['nombre']} figura como {e['estado']!r} y no dice por qué"
+        assert e.get("parametro") == sitio[e["nombre"]], (
+            f"{e['nombre']} se pide con {sitio[e['nombre']]!r} y el estado dice otra cosa"
+        )
+    # Lo medido que el cliente nombra no puede figurar como sin medir.
+    medidas = {e["nombre"].split("/")[-1] for e in declaradas if e["estado"] != "sin-medir"}
+    assert set(ANEXOS_MEDIDOS_SIN_EXPONER) <= medidas
+
+
+def test_la_pagina_de_verificacion_publica_las_tablas_de_estado():
     """Los datos sirven si alguien los ve: la página tiene que incluir las tablas generadas.
 
     Sin esto, el archivo de estado y sus guardias podrían quedar perfectos y la página
@@ -1837,7 +1899,7 @@ def test_la_pagina_de_verificacion_publica_las_dos_tablas_de_estado():
     que este cambio vino a cerrar.
     """
     pagina = _texto(RAIZ / "docs" / "verificacion.md")
-    for familia in ("buscadores", "competencias"):
+    for familia in ("buscadores", "competencias", "rutas"):
         assert f"_generado/estado-{familia}.md" in pagina, (
             f"la página dejó de incluir la tabla de estado de {familia}"
         )
@@ -3647,7 +3709,6 @@ def test_toda_pagina_publicada_lleva_el_enlace_al_repositorio():
     El guardia mira la configuración del tema y no el HTML construido, porque construir la
     documentación entera dentro de un test la haría lenta sin decir nada más.
     """
-    import importlib.util
 
     spec = importlib.util.spec_from_file_location("_conf_tema", RAIZ / "docs" / "conf.py")
     assert spec is not None
@@ -4953,7 +5014,6 @@ def test_las_tablas_de_competencias_de_la_referencia_salen_del_codigo():
     el generador y exige que ninguna competencia ni ningún panel se caiga de la tabla, y que
     la referencia siga incluyéndolas en vez de volver a escribirlas.
     """
-    import importlib.util
 
     spec = importlib.util.spec_from_file_location("_conf_docs", RAIZ / "docs" / "conf.py")
     assert spec is not None
@@ -6384,7 +6444,6 @@ def test_el_guardia_de_correos_lee_los_que_van_dentro_de_los_botones():
 def _bloques():
     """`docs/_bloques.py` cargado por ruta: `docs/` no es un paquete, igual que en el guardia
     del alias."""
-    import importlib.util
 
     spec = importlib.util.spec_from_file_location("_bloques", RAIZ / "docs" / "_bloques.py")
     assert spec is not None

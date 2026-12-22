@@ -128,8 +128,7 @@ Las rutas se extrajeron del código de la plataforma y siguen sin ejecutarse. El
 rechaza en vez de adivinar sus parámetros:
 
 - `familia`, que la propia plataforma declara reservada y sólo entrega por Clave Única
-- `detalleExhortos.php`, `causaOrigenCivil.php`, `geoReferenciaCivil.php`
-- `anexoCausaCivil.php`
+- `detalleExhortos.php`, `causaOrigenCivil.php`
 - **11 de las 18 rutas de anexo** que el JavaScript del sitio nombra, repartidas en las seis
   competencias. Siete se midieron; ver la sección propia más abajo. Donde no hay ruta medida,
   la actuación declara `tiene_anexo` con la ruta en nulo y ahí termina lo que se puede hacer
@@ -178,17 +177,16 @@ fila es que aparezca en una consulta real.
 ### Sin cubrir del todo
 
 - **Causas reservadas.** No aparecen y no aparecerán.
-- **Expiración de referencias.** Son **tres** tokens distintos y sólo uno está medido.
+- **Qué responde la plataforma a una referencia vencida.** Lo que cada una **declara** durar
+  está medido, en [Verificado contra el sistema real](#verificado-contra-el-sistema-real). Que
+  la plataforma la rechace justo ahí, y con qué respuesta, no se probó.
 
-  | token | qué se sabe |
-  |---|---|
-  | `CausaEncontrada.referencia`, del listado | JWT con la carga firmada, no cifrada: se lee, y su `exp - iat` declara durar 30 minutos (medido el 24 de agosto de 2026) |
-  | `Cuaderno.referencia`, con la que se pide cada cuaderno del detalle | sin medir, y está justo a mitad de la cadena más larga |
-  | `documento_referencia` | sin medir |
+  | Si la respuesta a una vencida fuera | El detalle y sus cuadernos | Un anexo | Un documento | Una georreferencia |
+  |---|---|---|---|---|
+  | un panel sin filas | levanta | levanta | levanta: no es un PDF | levanta |
+  | el texto "no existen Georreferencia" | no aplica | no aplica | no aplica | **respondería que no existe** |
 
-  Lo medido es lo que el token **declara**, no lo que la plataforma hace: que rechace justo ahí
-  no se probó. El flujo cabe holgado, pero no hay manejo explícito de expiración a mitad de
-  cadena.
+  La última celda es la que falta medir: ahí una referencia vencida se leería como un dato.
 
 ## Penal se lee, y no por la ruta que lleva su nombre
 
@@ -513,6 +511,19 @@ No hay sitemap, así que el mapeo de endpoints se hizo leyendo el JavaScript de
 `consultaUnificada.php`, donde el sitio nombra 189 veces un `.php`, o sea 102 rutas distintas.
 Ése es el método a repetir cuando la plataforma cambie, y las dos cifras salen de contarlas
 sobre la fixture, no de recordarlas.
+
+### El estado de cada ruta
+
+Sin el prefijo `ADIR_<n>/`, que cambia con cada despliegue, varias de esas rutas son la misma.
+Cada una tiene su estado en `docs/estado-de-verificacion.yml`, y la suite exige que esa lista y
+la del JavaScript sean idénticas. "Sin medir" es que nunca se pidió: el parámetro se leyó del
+JavaScript y no prueba qué responde.
+
+La copia del JavaScript envejece. `scripts/comparar_rutas.py` pide la página de hoy, en dos
+peticiones, y dice qué rutas aparecieron o desaparecieron desde entonces.
+
+```{include} _generado/estado-rutas.md
+```
 
 ## El segundo canal de documentos: los anexos del escrito
 

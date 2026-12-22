@@ -194,6 +194,15 @@ def _generar_esquemas(app):
 # tocarlas. La de paneles ya había quedado vieja una vez.
 
 
+#: Cómo se escribe cada estado de `estado-de-verificacion.yml` en las tablas publicadas.
+_ESTADOS = {
+    "expuesto": "**Expuesto**",
+    "medido-no-expuesto": "**Medido y no expuesto**",
+    "sin-medir": "**Sin medir**",
+    "fuera-de-alcance": "**Fuera de alcance**",
+}
+
+
 def _generar_tablas(app):
     import pathlib
     import sys
@@ -264,12 +273,7 @@ def _generar_tablas(app):
     for familia, titulo in (("buscadores", "Buscador"), ("competencias", "Competencia")):
         filas = []
         for e in estado[familia]:
-            dicho = {
-                "expuesto": "**Expuesto**",
-                "medido-no-expuesto": "**Medido y no expuesto**",
-                "sin-medir": "**Sin medir**",
-                "fuera-de-alcance": "**Fuera de alcance**",
-            }[e["estado"]]
+            dicho = _ESTADOS[e["estado"]]
             if e.get("fecha"):
                 dicho += f", {e['fecha']}"
             detalle = " ".join(x for x in (e.get("evidencia"), e.get("razon")) if x)
@@ -279,6 +283,22 @@ def _generar_tablas(app):
             f"| {titulo} | Estado |\n|---|---|\n" + "\n".join(filas) + "\n",
             encoding="utf-8",
         )
+
+    # De las rutas se publican sólo las que NO se ofrecen: las otras ya se ven en la referencia
+    # de herramientas, y lo que esta tabla responde es qué falta y por qué.
+    filas = [
+        f"| `{e['nombre']}` | "
+        + (f"`{e['parametro']}`" if e.get("parametro") else "")
+        + f" | {_ESTADOS[e['estado']]} | {e['razon']} |"
+        for e in estado["rutas"]
+        if e["estado"] != "expuesto"
+    ]
+    (destino / "estado-rutas.md").write_text(
+        f"El servidor pide {len(estado['rutas']) - len(filas)} de las {len(estado['rutas'])}. "
+        f"Las otras {len(filas)}:\n\n"
+        "| Ruta | Parámetro | Estado | Por qué |\n|---|---|---|---|\n" + "\n".join(filas) + "\n",
+        encoding="utf-8",
+    )
 
     # Las rutas de documento se escribían a mano y ya se quedaron cortas dos veces: la página
     # decía seis en civil cuando eran siete, y nombraba doce de veinticinco cuando el cliente

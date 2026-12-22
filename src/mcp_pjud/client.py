@@ -1552,9 +1552,8 @@ def _es_el_cuaderno_pedido(pagina: str, pedido: Cuaderno, el_sitio_marca: bool) 
     actuaciones del principal repetidas y las del apremio ausentes.
 
     Se compara por NOMBRE y no por referencia a propósito: la misma pieza llega con una
-    referencia distinta en cada cuaderno, y cuánto dura `Cuaderno.referencia` no está medido.
-    El nombre es lo que el sitio imprime y lo que la respuesta usa para etiquetar cada
-    actuación.
+    referencia distinta en cada cuaderno. El nombre es lo que el sitio imprime y lo que la
+    respuesta usa para etiquetar cada actuación.
     """
     # Que no venga marcado ninguno NO es una comprobación aprobada: si el endpoint ignorara la
     # referencia y devolviera siempre la misma página sin marca, aceptarla dejaría pasar justo
@@ -2384,7 +2383,7 @@ class PjudClient(Transporte):
         Lo que sí hay que tener presente, y está medido: la referencia es un token firmado y
         NO un identificador de sesión. Sirve desde una sesión distinta de la que la emitió,
         así que el flujo normal, leer el detalle con una herramienta y pedir el documento con
-        otra, funciona. Cuánto dura el token no se midió.
+        otra, funciona. Declara durar una hora (`SEGUNDOS_DECLARADOS_POR_EL_DETALLE`).
 
         Una referencia que la plataforma ya no acepte no devuelve "no existe": devuelve una
         página de error con HTTP 200, y por eso este método verifica que lo que llegó SEA un

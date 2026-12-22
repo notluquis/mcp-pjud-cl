@@ -6,7 +6,8 @@
 # eso lo comprueba `tests/test_documentacion.py`, no la buena voluntad de quien edita.
 #
 # Y no se sale con la suya al revés: los mismos guardias comparan cada entrada contra el
-# código, o sea contra `MODULOS`, `COMPETENCIAS`, `BUSCADORES` e `IDENTIFICADORES_MEDIDOS`.
+# código, o sea contra `MODULOS`, `COMPETENCIAS`, `BUSCADORES` e `IDENTIFICADORES_MEDIDOS`, y
+# las rutas además contra el JavaScript guardado de la plataforma.
 # Este archivo no puede declarar expuesto lo que el cliente rechaza ni al revés.
 #
 # Estados:
@@ -92,3 +93,237 @@ competencias:
   - nombre: familia
     estado: fuera-de-alcance
     razon: "La plataforma reserva esas causas: sólo se llega a ellas por Clave Única, desde Mis Causas, y este servidor consulta lo público."
+
+# Las rutas que nombra el JavaScript de `consultaUnificada.php`, sin el prefijo `ADIR_<n>/` ni
+# el `../`. La lista se compara contra la fixture en las dos direcciones, y `parametro`, que es
+# con qué se pide cada una que no se ofrece, contra el mismo JavaScript.
+rutas:
+  - nombre: /home/index.php
+    estado: fuera-de-alcance
+    razon: "Es la entrada a Mis Causas, que pide Clave Única."
+  - nombre: apelaciones/consultaFechaApelaciones.php
+    estado: expuesto
+  - nombre: apelaciones/consultaJuridicaApelaciones.php
+    estado: expuesto
+  - nombre: apelaciones/consultaNombreApelaciones.php
+    estado: expuesto
+  - nombre: apelaciones/consultaRitApelaciones.php
+    estado: expuesto
+  - nombre: apelaciones/modal/anexoCausaApelaciones.php
+    estado: sin-medir
+    parametro: dtaAnexCau
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: apelaciones/modal/anexoEscritoApelaciones.php
+    estado: sin-medir
+    parametro: dtaAnexEsc
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: apelaciones/modal/anexoRecursoApelaciones.php
+    estado: medido-no-expuesto
+    parametro: dtaAnexRec
+    razon: "Su referencia vive en el panel `recursoApe`, que no está mapeado."
+  - nombre: apelaciones/modal/causaApelaciones.php
+    estado: expuesto
+  - nombre: apelaciones/modal/geoReferenciaApelaciones.php
+    estado: expuesto
+  - nombre: audio/listadoAudio.php
+    estado: expuesto
+  - nombre: civil/consultaFechaCivil.php
+    estado: expuesto
+  - nombre: civil/consultaJuridicaCivil.php
+    estado: expuesto
+  - nombre: civil/consultaNombreCivil.php
+    estado: expuesto
+  - nombre: civil/consultaRitCivil.php
+    estado: expuesto
+  - nombre: civil/modal/anexoCausaCivil.php
+    estado: medido-no-expuesto
+    parametro: dtaAnexCau
+    razon: "Su referencia cuelga de la cabecera del expediente y no de un folio, así que ninguna actuación la entrega."
+  - nombre: civil/modal/anexoCausaSolEscritoCivil.php
+    estado: expuesto
+  - nombre: civil/modal/anexoCausaSolicitudCivil.php
+    estado: expuesto
+  - nombre: civil/modal/anexoCausaSolicitudCivilSII.php
+    estado: sin-medir
+    parametro: dtaCausaAnex
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: civil/modal/causaCivil.php
+    estado: expuesto
+  - nombre: civil/modal/causaOrigenCivil.php
+    estado: sin-medir
+    parametro: dtaCausa
+    razon: "En el detalle guardado de un exhorto su enlace viene comentado, y el sitio abre la causa de origen con el detalle normal."
+  - nombre: civil/modal/detalleExhortos.php
+    estado: sin-medir
+    parametro: valExhorto
+    razon: "La fila del exhorto trae su referencia. El exhorto ya se lee del panel del detalle, y falta medir qué agrega esto."
+  - nombre: civil/modal/geoReferenciaCivil.php
+    estado: expuesto
+  - nombre: civil/modal/receptorCivil.php
+    estado: medido-no-expuesto
+    parametro: valReceptor
+    razon: "Devuelve la tabla de retiro de documentos y no la de actuaciones."
+  - nombre: cobranza/consultaFechaCobranza.php
+    estado: expuesto
+  - nombre: cobranza/consultaJuridicaCobranza.php
+    estado: expuesto
+  - nombre: cobranza/consultaNombreCobranza.php
+    estado: expuesto
+  - nombre: cobranza/consultaRitCobranza.php
+    estado: expuesto
+  - nombre: cobranza/modal/anexoArrestoCobranza.php
+    estado: sin-medir
+    parametro: dtaOficiese
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: cobranza/modal/anexoCausaCobranza.php
+    estado: sin-medir
+    parametro: dtaAnexCau
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: cobranza/modal/anexoEscritoCobranza.php
+    estado: sin-medir
+    parametro: dtaAnexEsc
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: cobranza/modal/anexoOficieseCobranza.php
+    estado: sin-medir
+    parametro: dtaOficiese
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: cobranza/modal/anexoRequieraseCobranza.php
+    estado: sin-medir
+    parametro: dtaRequierase
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: cobranza/modal/causaCobranza.php
+    estado: expuesto
+  - nombre: cobranza/modal/detalleExhortosCobranza.php
+    estado: sin-medir
+    parametro: detExh
+    razon: "Abre un modal de detalle de exhortos. Ningún detalle guardado trae su enlace."
+  - nombre: cobranza/modal/documentoLaboralCobranza.php
+    estado: sin-medir
+    parametro: docLab
+    razon: 'Es "Documentos Laboral" en la cabecera del detalle, y el detalle guardado trae su referencia. Falta pedirla.'
+  - nombre: cobranza/modal/documentosAcumuladosCobranza.php
+    estado: sin-medir
+    parametro: detAcu
+    razon: "Abre un modal de documentos acumulados. Ningún detalle guardado trae su enlace."
+  - nombre: cobranza/modal/documentosCobranza.php
+    estado: sin-medir
+    parametro: dtaDoc
+    razon: "Abre un modal de documentos de cobranza. Ningún detalle guardado trae su enlace."
+  - nombre: cobranza/modal/geoReferenciaCobranza.php
+    estado: expuesto
+  - nombre: cobranza/modal/receptorCobranza.php
+    estado: sin-medir
+    parametro: valReceptor
+    razon: 'La cabecera del detalle guardado trae su referencia, bajo "Información notificaciones receptor". Su equivalente civil devolvió retiros y no actuaciones; falta pedir ésta.'
+  - nombre: combosJSON/leeCorte.php
+    estado: expuesto
+  - nombre: combosJSON/leeTrib.php
+    estado: expuesto
+  - nombre: json/cmbTipos.php
+    estado: medido-no-expuesto
+    razon: "Llena el combo de libros. Devolvió cero bytes para suprema, y la búsqueda anda igual sin ella."
+  - nombre: json/comboCausas.php
+    estado: sin-medir
+    razon: "El sitio sólo la nombra en código comentado: cortes y tribunales se piden hoy a `combosJSON/`."
+  - nombre: laboral/consultaFechaLaboral.php
+    estado: expuesto
+  - nombre: laboral/consultaJuridicaLaboral.php
+    estado: expuesto
+  - nombre: laboral/consultaNombreLaboral.php
+    estado: expuesto
+  - nombre: laboral/consultaRitLaboral.php
+    estado: expuesto
+  - nombre: laboral/modal/anexoEscPendLaboral.php
+    estado: sin-medir
+    parametro: dtaTxtDem
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: laboral/modal/anexoEscritoLaboral.php
+    estado: expuesto
+  - nombre: laboral/modal/causaLaboral.php
+    estado: expuesto
+  - nombre: laboral/modal/detalleDocAudienciaLaboral.php
+    estado: sin-medir
+    parametro: dtaAudi
+    razon: "La abre la nomenclatura de una audiencia en la Historia, y el detalle guardado trae dos referencias. Falta pedirla."
+  - nombre: laboral/modal/detalleTramiteLaboral.php
+    estado: sin-medir
+    parametro: dtaTram
+    razon: "Abre un modal de detalle de trámite. Ningún detalle guardado trae su enlace."
+  - nombre: laboral/modal/geoReferenciaLaboral.php
+    estado: expuesto
+  - nombre: laboral/modal/textoDemandaLaboral.php
+    estado: sin-medir
+    parametro: dtaTxtDem
+    razon: 'Es "Texto Demanda" en la cabecera del detalle, y el detalle guardado trae su referencia. Falta pedirla.'
+  - nombre: penal/consultaFechaPenal.php
+    estado: expuesto
+  - nombre: penal/consultaJuridicaPenal.php
+    estado: expuesto
+  - nombre: penal/consultaNombrePenal.php
+    estado: expuesto
+  - nombre: penal/consultaRitPenal.php
+    estado: expuesto
+  - nombre: penal/modal/anexoDemandaPenal.php
+    estado: sin-medir
+    parametro: dtaAnex
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: penal/modal/anexoEscritoPenal.php
+    estado: sin-medir
+    parametro: dtaAnex
+    razon: "Ninguna de las causas abiertas la ofrece: falta una que traiga su enlace."
+  - nombre: penal/modal/causaPenal.php
+    estado: medido-no-expuesto
+    parametro: dtaCausa
+    razon: "Responde 200 con los paneles vacíos: el detalle de penal se abre por `unificado/`."
+  - nombre: penal/modal/geoReferenciaPenal.php
+    estado: sin-medir
+    parametro: valGeoRef
+    razon: "Su referencia saldría del detalle de penal, que no se lee por decisión del titular."
+  - nombre: suprema/consultaFechaSuprema.php
+    estado: expuesto
+  - nombre: suprema/consultaJuridicaSuprema.php
+    estado: expuesto
+  - nombre: suprema/consultaNombreSuprema.php
+    estado: expuesto
+  - nombre: suprema/consultaRitSuprema.php
+    estado: expuesto
+  - nombre: suprema/modal/agregadosSuprema.php
+    estado: sin-medir
+    parametro: dtAgre
+    razon: "Abre un modal de agregados. Ningún detalle guardado trae su enlace."
+  - nombre: suprema/modal/causaSuprema.php
+    estado: expuesto
+  - nombre: suprema/modal/documentosSuprema.php
+    estado: sin-medir
+    parametro: dtaDoc
+    razon: 'Es "Documentos" en la cabecera del detalle, y el detalle guardado trae su referencia. Falta pedirla.'
+  - nombre: suprema/modal/escritoSuprema.php
+    estado: expuesto
+  - nombre: suprema/modal/textoSuprema.php
+    estado: sin-medir
+    parametro: dtaTexto
+    razon: 'Es "Texto Recurso" en la cabecera del detalle, y el detalle guardado trae su referencia. Falta pedirla.'
+  - nombre: suprema/modal/tomoSuprema.php
+    estado: sin-medir
+    parametro: dtaTomo
+    razon: 'Es "Tomo" en la cabecera del detalle, y el detalle guardado trae su referencia. Falta pedirla.'
+  - nombre: unificado/modal/acumulacionesCausaUnificado.php
+    estado: sin-medir
+    parametro: dtaAcum
+    razon: "Abre las acumulaciones de una causa penal, y su referencia saldría de un detalle que no se lee por decisión del titular."
+  - nombre: unificado/modal/anexoDemandaUnificado.php
+    estado: medido-no-expuesto
+    parametro: dtaAnex
+    razon: "Su referencia sale del detalle de penal, que no se lee por decisión del titular."
+  - nombre: unificado/modal/anexoEscritoUnificado.php
+    estado: medido-no-expuesto
+    parametro: dtaAnex
+    razon: "Su referencia sale del detalle de penal, que no se lee por decisión del titular."
+  - nombre: unificado/modal/causaUnificado.php
+    estado: medido-no-expuesto
+    parametro: dtaCausa
+    razon: "Es el detalle de las causas penales, y no se lee por decisión del titular."
+  - nombre: unificado/modal/geoReferencia.php
+    estado: sin-medir
+    parametro: valData
+    razon: "Su referencia saldría del detalle de penal, que no se lee por decisión del titular."

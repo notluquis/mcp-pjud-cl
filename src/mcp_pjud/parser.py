@@ -2783,9 +2783,7 @@ def parse_cuadernos(html_detalle: str) -> list[Cuaderno]:
 #: sobre `CausaEncontrada.referencia`: es un JWT y su `exp - iat` da 1.800 exactos.
 #:
 #: Lo medido es lo que el token DECLARA, no lo que la plataforma hace: que rechace justo ahí no
-#: se probó. Y es de este token y no de los otros. Sobre `documento_referencia` sigue siendo
-#: verdad que cuánto dura no se midió, así que su prosa no se deriva de acá: aplanar las dos
-#: haría la documentación más falsa mientras se siente limpieza.
+#: se probó. Y es de este token y no de los otros, que declaran otra cosa: ver abajo.
 SEGUNDOS_DECLARADOS_POR_LA_REFERENCIA = 1800
 
 #: Y la del DETALLE, que es otro token y dura otra cosa: medido el 25 de agosto de 2026

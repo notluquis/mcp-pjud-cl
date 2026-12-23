@@ -128,6 +128,18 @@ jobs:
         # El árbol actual ya pasa con `-W`, así que se enciende sin deuda previa.
         run: uv run sphinx-build -W -b html docs docs/_build/html
 
+      # `-W` no ve esto: sphinx-llm 1.2.0 metió un bloque `rst` en cada página para agentes y
+      # vació los diagramas sin emitir un solo aviso. Se exige el 1 de `grep` (leyó y no
+      # encontró) porque el 2 es que no pudo leer, y eso no puede contar como aprobado.
+      - name: Las páginas para agentes no traen código de Sphinx
+        run: |
+          estado=0
+          grep -nE '^(```rst|``)$' docs/_build/html/llms-full.txt || estado=$?
+          if [ "$estado" -ne 1 ]; then
+            echo "::error::llms-full.txt trae nodos sin traducir, o no se pudo leer. Ver llms_txt_preserve_unknown_nodes en docs/conf.py"
+            exit 1
+          fi
+
   # La protección de `main` exige un check llamado `test`. Los de la matriz llevan la versión en
   # el nombre, así que éste los resume en uno: sumar o quitar una versión no obliga a tocar la
   # configuración del repositorio. `always()` hace que corra aunque alguno falle, y si no

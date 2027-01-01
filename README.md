@@ -1,6 +1,6 @@
 # Estadísticas de mcp-pjud-cl
 
-Foto del 2026-12-31. **Generado, no editar a mano**: lo reescribe el flujo
+Foto del 2027-01-01. **Generado, no editar a mano**: lo reescribe el flujo
 `estadisticas` cada día, y cualquier cambio se pierde en la corrida siguiente.
 
 ## Cómo leer esto antes de leerlo
@@ -19,8 +19,8 @@ instalación documentada es `uvx --from git+https://…`, que clona: nunca toca 
 
 | Período | Vistas | Únicas | Clones | Únicos |
 |---|---|---|---|---|
-| Últimos 14 días | 146 | 49 | 1178 | 340 |
-| Todo lo registrado, desde el 2026-08-17 | 1503 | 322 | 11794 | 3164 |
+| Últimos 14 días | 138 | 45 | 1110 | 320 |
+| Todo lo registrado, desde el 2026-08-17 | 1510 | 325 | 11819 | 3175 |
 
 Las columnas de únicos NO se suman entre días: quien vuelve mañana cuenta de nuevo.
 Sirven para comparar un día contra otro, no para saber cuánta gente distinta hubo.
@@ -29,6 +29,7 @@ Sirven para comparar un día contra otro, no para saber cuánta gente distinta h
 
 | Foto | Estrellas | Forks | Suscriptores | Incidencias abiertas |
 |---|---|---|---|---|
+| 2027-01-01 | 3 | 2 | 0 | 8 |
 | 2026-12-31 | 3 | 2 | 0 | 8 |
 | 2026-12-30 | 3 | 2 | 0 | 7 |
 | 2026-12-29 | 3 | 2 | 0 | 7 |
@@ -196,7 +197,7 @@ construirla. Es la única parte de esto que no se puede recuperar mirando despu�
 | v0.23.0 | `sbom.spdx.json` | 1 |
 | v0.23.0 | `mcp_pjud-0.23.0.tar.gz` | 2 |
 | v0.23.0 | `mcp_pjud-0.23.0-py3-none-any.whl` | 1 |
-| v0.23.0 | `mcp-pjud-cl-0.23.0.mcpb` | 61 |
+| v0.23.0 | `mcp-pjud-cl-0.23.0.mcpb` | 64 |
 | v0.22.0 | `sbom.spdx.json` | 1 |
 | v0.22.0 | `mcp_pjud-0.22.0.tar.gz` | 1 |
 | v0.22.0 | `mcp_pjud-0.22.0-py3-none-any.whl` | 1 |
@@ -264,39 +265,39 @@ construirla. Es la única parte de esto que no se puede recuperar mirando despu�
 
 ## De dónde llegan
 
-Acumulado de los catorce días hasta el 2026-12-31. GitHub no lo entrega por día, así
+Acumulado de los catorce días hasta el 2027-01-01. GitHub no lo entrega por día, así
 que restar dos fotos para inferirlo daría un número inventado.
 
 | Referente | Vistas | Únicas |
 |---|---|---|
-| `Google` | 13 | 8 |
-| `mcp-pjud-cl.readthedocs.io` | 6 | 4 |
+| `Google` | 8 | 7 |
+| `mcp-pjud-cl.readthedocs.io` | 5 | 3 |
 | `github.com` | 4 | 4 |
 | `web.telegram.org` | 2 | 1 |
-| `chatgpt.com` | 1 | 1 |
 
 ## Qué miran
 
-Acumulado de los catorce días hasta el 2026-12-31. GitHub no lo entrega por día, así
+Acumulado de los catorce días hasta el 2027-01-01. GitHub no lo entrega por día, así
 que restar dos fotos para inferirlo daría un número inventado.
 
 | Ruta | Vistas | Únicas |
 |---|---|---|
-| `/notluquis/mcp-pjud-cl` | 40 | 31 |
+| `/notluquis/mcp-pjud-cl` | 31 | 27 |
 | `/notluquis/mcp-pjud-cl/issues` | 18 | 6 |
 | `/notluquis/mcp-pjud-cl/pulls` | 16 | 4 |
 | `/notluquis/mcp-pjud-cl/issues/317` | 4 | 4 |
-| `/notluquis/mcp-pjud-cl/blob/main/ACCEPTABLE_USE.md` | 3 | 3 |
-| `/notluquis/mcp-pjud-cl/issues/315` | 3 | 3 |
+| `/notluquis/mcp-pjud-cl/issues/new` | 3 | 2 |
 | `/notluquis/mcp-pjud-cl/blob/main/.claude-plugin/marketplace.json` | 2 | 2 |
+| `/notluquis/mcp-pjud-cl/blob/main/ACCEPTABLE_USE.md` | 2 | 2 |
 | `/notluquis/mcp-pjud-cl/blob/main/docs/ejemplos.md` | 2 | 2 |
 | `/notluquis/mcp-pjud-cl/blob/main/src/mcp_pjud/client.py` | 2 | 2 |
-| `/notluquis/mcp-pjud-cl/releases/tag/v0.23.0` | 2 | 2 |
+| `/notluquis/mcp-pjud-cl/issues/315` | 2 | 2 |
 
 ## La serie completa
 
 | Fecha | Vistas | Únicas | Clones | Únicos |
 |---|---|---|---|---|
+| 2026-12-31 | 7 | 3 | 25 | 11 |
 | 2026-12-30 | 7 | 2 | 17 | 13 |
 | 2026-12-29 | 3 | 3 | 27 | 17 |
 | 2026-12-28 | 3 | 3 | 115 | 28 |
